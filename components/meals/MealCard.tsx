@@ -172,7 +172,7 @@ export function MealCard({ planned, totals, cost }: { planned: PlannedMeal; tota
                 ['Vitamin B12', `${totals.b12.toFixed(1)} µg`],
                 ['Folate', `${Math.round(totals.folate)} µg`],
               ].map(([k, v]) => (
-                <div key={k} className="rounded-lg bg-slate-50 px-2.5 py-1.5">
+                <div key={k} className="rounded-lg bg-surface-2 px-2.5 py-1.5">
                   <dt className="text-muted">{k}</dt>
                   <dd className="font-medium text-ink">≈ {v}</dd>
                 </div>

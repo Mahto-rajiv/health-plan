@@ -57,7 +57,7 @@ function TodayTab() {
   const today = useToday();
   const [picked, setPicked] = useState<SessionId | null>(null);
 
-  if (!today) return <div className="h-64 animate-pulse rounded-2xl bg-slate-100" aria-hidden />;
+  if (!today) return <div className="h-64 animate-pulse rounded-2xl bg-line/60" aria-hidden />;
 
   const week = weekOn(today);
   const options = sessionsFor();

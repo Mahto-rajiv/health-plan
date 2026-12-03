@@ -15,7 +15,7 @@ export function WarmupSteps({ sessionId, week = 3 }: { sessionId: SessionId; wee
         const links = (st.tutorials ?? []).flatMap((id) => EXERCISE_TUTORIALS[id] as Tutorial[]).filter((t) => t.kind === 'video').slice(0, 1);
         return (
           <li key={st.name} className="flex gap-3 rounded-xl border border-line p-3">
-            <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-ink-2" aria-hidden>
+            <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 ring-1 ring-line text-xs font-semibold text-ink-2" aria-hidden>
               {i + 1}
             </span>
             <div className="min-w-0 flex-1 text-sm">
@@ -46,7 +46,7 @@ export function WarmupSteps({ sessionId, week = 3 }: { sessionId: SessionId; wee
       />
       {steps}
       {later.length > 0 && (
-        <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-ink-2">
+        <p className="mt-3 rounded-xl bg-surface-2 p-3 text-xs text-ink-2">
           <span className="font-medium text-ink">Later in the session: </span>
           {later.map((ex) => `${ex.rampSets} lighter set before ${ex.name.replace(/ \(.*\)$/, '')}`).join(' · ')}. This time is counted in the session length.
         </p>

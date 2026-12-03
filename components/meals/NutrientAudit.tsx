@@ -6,11 +6,11 @@ import { cn } from '@/lib/utils';
 import { References } from '@/components/References';
 
 const TONE: Record<AuditStatus, string> = {
-  'below-ear': 'text-rose-700',
-  'below-rda': 'text-amber-700',
-  'below-ai': 'text-amber-700',
-  meets: 'text-emerald-700',
-  'above-ul': 'text-rose-700',
+  'below-ear': 'text-alert',
+  'below-rda': 'text-caution',
+  'below-ai': 'text-caution',
+  meets: 'text-good',
+  'above-ul': 'text-alert',
   info: 'text-muted',
 };
 
@@ -44,7 +44,7 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
         </ul>
       </details>
       {(below.length > 0 || starShort.length > 0) && (
-        <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <div className="rounded-lg bg-alert-soft px-3 py-2 text-sm text-alert">
           <p className="font-medium">Known gaps in this plan</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {below.length > 0 && <li>Below the average need: {below.map((r) => r.info.label).join(', ')}.</li>}
@@ -53,7 +53,7 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
           <p className="mt-1 text-xs">Why, and what to do: see the notes under the table.</p>
         </div>
       )}
-      <div className={`rounded-lg px-3 py-2 text-sm ${satOver ? 'bg-rose-50 text-rose-800' : 'bg-slate-50 text-ink-2'}`}>
+      <div className={`rounded-lg px-3 py-2 text-sm ${satOver ? 'bg-alert-soft text-alert' : 'bg-surface-2 text-ink-2'}`}>
         <p className="font-medium text-ink">Fat limits (share of energy)</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
           <li>
@@ -91,7 +91,7 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
                       {r.info.label}
                       {r.info.rdaTarget && <span title="Planned to the RDA (or AI)"> ★</span>}
                       {r.missing.length > 0 && (
-                        <span className="block text-[11px] text-amber-700">
+                        <span className="block text-[11px] text-caution">
                           No data for {r.missing.map((f) => FOODS[f].name.split(' (')[0].toLowerCase()).join(', ')}: total may be low
                         </span>
                       )}

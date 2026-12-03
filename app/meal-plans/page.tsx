@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { UtensilsCrossed } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { MealPlansView } from './MealPlansView';
 
@@ -8,8 +9,10 @@ export default function MealPlansPage() {
   return (
     <>
       <PageHeader
+        icon={UtensilsCrossed}
+        tone="meal"
         title="Meal plans"
-        description="Three 7-day plans (vegetarian, vegetarian + eggs, non-vegetarian) built to the same targets, with quantities for each phase. Your choice drives the dashboard."
+        description="Three 7-day plans built to the same targets. Your pick drives the dashboard."
       />
       <MealPlansView />
     </>

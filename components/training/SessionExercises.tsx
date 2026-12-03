@@ -20,7 +20,7 @@ export function SessionExercises({ sessionId, week }: { sessionId: SessionId; we
     <Card>
       <CardHeader title={`Workout · ${exercises.length} exercises`} icon={<Flame size={18} />} description="Do them in this order, after the warm-up." />
       {week <= 2 ? (
-        <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-900">Learning weeks (1–2): fewer sets, and stop with 3–4 good reps left. The set counts below already include this.</p>
+        <p className="mb-3 rounded-xl border border-caution-line/60 bg-caution-soft p-3 text-xs font-medium text-caution">Learning weeks (1–2): fewer sets, and stop with 3–4 good reps left. The set counts below already include this.</p>
       ) : null}
       <ol className="space-y-3">
         {exercises.map((ex, i) => {
@@ -28,7 +28,7 @@ export function SessionExercises({ sessionId, week }: { sessionId: SessionId; we
           return (
             <li key={ex.id} className="rounded-xl border border-line p-3">
               <div className="flex items-start gap-3">
-                <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-ink-2" aria-hidden>
+                <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 ring-1 ring-line text-xs font-semibold text-ink-2" aria-hidden>
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -41,7 +41,7 @@ export function SessionExercises({ sessionId, week }: { sessionId: SessionId; we
                     × {ex.reps} · {effortText(repsLeftFor(ex, week))} ·{' '}
                     {ex.pairedWith ? `straight after ${nameOf(ex.pairedWith)}, then rest` : `rest ${rest(ex.restSec)}`}
                   </p>
-                  <p className="mt-2 flex gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-ink-2">
+                  <p className="mt-2 flex gap-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs text-ink-2">
                     <Repeat size={14} className="mt-0.5 shrink-0 text-muted" aria-hidden />
                     <span>
                       <span className="font-medium text-ink">Equipment taken? </span>
@@ -69,7 +69,7 @@ export function SessionExercises({ sessionId, week }: { sessionId: SessionId; we
           );
         })}
       </ol>
-      <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-ink-2">
+      <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm text-ink-2">
         <span className="font-medium text-ink">Finish: </span>
         {session.finisher}
       </p>

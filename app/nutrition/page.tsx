@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Calculator, Clock, Droplets, Pill, Scale, Sprout, TrendingUp } from 'lucide-react';
+import { Calculator, Clock, Droplets, Pill, Scale, Sprout, TrendingUp, Salad } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Callout } from '@/components/ui/Callout';
@@ -24,15 +24,17 @@ export default function NutritionPage() {
   return (
     <>
       <PageHeader
+        icon={Salad}
+        tone="nutri"
         title="Nutrition"
-        description="Your targets by phase, why they are set where they are, and how to adjust them. All three meal plans are built to these numbers."
-        actions={<ButtonLink href="/meal-plans" variant="primary">Open meal plans</ButtonLink>}
+        description="Your daily targets by phase, and how to adjust them."
+        actions={<ButtonLink href="/meal-plans" variant="secondary" className="border-transparent">Open meal plans</ButtonLink>}
       />
 
       <div className="space-y-5">
         <section aria-labelledby="phases" className="space-y-3">
           <h2 id="phases" className="sr-only">Phases</h2>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {PHASE_IDS.map((id) => {
               const p = PHASES[id];
               return (
@@ -41,7 +43,7 @@ export default function NutritionPage() {
                     {p.name} · weeks {p.weeks[0]}
                     {p.weeks[1] ? `–${p.weeks[1]}` : '+'}
                   </div>
-                  <div className="tabular mt-1 text-2xl font-semibold tracking-tight text-ink">
+                  <div className="font-display tabular mt-1 text-3xl font-extrabold tracking-tight text-ink">
                     {p.kcal[0].toLocaleString('en-IN')}–{p.kcal[1].toLocaleString('en-IN')}
                     <span className="ml-1 text-sm font-normal text-muted">kcal</span>
                   </div>
@@ -185,7 +187,7 @@ export default function NutritionPage() {
             <CardHeader title="Digestive comfort" icon={<Sprout size={18} />} description={GUT.intro} />
             <ul className="grid gap-3 sm:grid-cols-2">
               {GUT.steps.map((s) => (
-                <li key={s.title} className="rounded-xl bg-slate-50 p-3 text-sm">
+                <li key={s.title} className="rounded-xl bg-surface-2 p-3 text-sm">
                   <div className="font-medium text-ink">{s.title}</div>
                   <p className="mt-1 text-ink-2">{s.body}</p>
                 </li>

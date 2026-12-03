@@ -42,7 +42,7 @@ export function ProgramDetails() {
             ['Progression', 'Add reps until every set reaches the top of the range. Then add the smallest weight step.'],
             ['Easy week', 'When the warning signs show up, or at the latest every 8–10 weeks: half the sets, about 10% lighter, for one week.'],
           ].map(([k, v]) => (
-            <li key={k} className="rounded-xl bg-slate-50 p-3">
+            <li key={k} className="rounded-xl bg-surface-2 p-3">
               <div className="font-medium text-ink">{k}</div>
               <div className="mt-0.5 text-ink-2">{v}</div>
             </li>
@@ -165,7 +165,7 @@ export function SafetyRules() {
       <ul className="space-y-2.5 text-sm text-ink-2">
         {NEVER_DO.map((n) => (
           <li key={n} className="flex gap-2">
-            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden />
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-alert" aria-hidden />
             {n}
           </li>
         ))}
@@ -191,7 +191,7 @@ function TimeBreakdown({ id }: { id: keyof typeof SESSIONS }) {
   const t = sessionTime(id, 3);
   const lifting = t.total - t.warmup - t.finisher - t.ramp;
   return (
-    <p className="rounded-xl bg-slate-50 p-3 text-xs text-ink-2">
+    <p className="rounded-xl bg-surface-2 p-3 text-xs text-ink-2">
       <span className="font-medium text-ink">How the time adds up (from week 3): </span>
       warm-up {fmt(t.warmup)} + exercises {fmt(lifting)} + lighter sets before later lifts {fmt(t.ramp)} + finish {fmt(t.finisher)} = {fmt(t.total)} min.
       Each set counts as {TIME_MODEL.workSec} s of work ({TIME_MODEL.perSideWorkSec} s if one side at a time) plus its rest, and each exercise adds {TIME_MODEL.setupMin} min to set up.
@@ -206,7 +206,7 @@ export function CardioMobility() {
         <CardHeader title="Cardio" icon={<HeartPulse size={18} />} description={CARDIO.weeklyTarget} />
         <div className="grid gap-3 md:grid-cols-2">
           {[CARDIO.zone2, CARDIO.intervals].map((c) => (
-            <div key={c.title} className="rounded-xl bg-slate-50 p-3 text-sm">
+            <div key={c.title} className="rounded-xl bg-surface-2 p-3 text-sm">
               <div className="font-medium text-ink">{c.title}</div>
               <p className="mt-1 text-ink-2">{c.how}</p>
             </div>
@@ -276,17 +276,17 @@ function ProgressionGuide() {
         <CardHeader title="Progression rules" />
         <dl className="grid gap-3 md:grid-cols-2">
           {PROGRESSION_RULES.map((r) => (
-            <div key={r.title} className="rounded-xl bg-slate-50 p-3 text-sm">
+            <div key={r.title} className="rounded-xl bg-surface-2 p-3 text-sm">
               <dt className="font-medium text-ink">{r.title}</dt>
               <dd className="mt-1 text-ink-2">{r.body}</dd>
             </div>
           ))}
         </dl>
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm">
-          <div className="flex items-center gap-2 font-medium text-amber-950">
-            <AlertTriangle size={16} className="text-amber-600" aria-hidden /> Take an easy week when…
+        <div className="mt-4 rounded-2xl border border-caution-line bg-caution-soft p-4 text-sm">
+          <div className="flex items-center gap-2 font-semibold text-ink">
+            <AlertTriangle size={16} className="text-caution" aria-hidden /> Take an easy week when…
           </div>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-amber-950">
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">
             {EASY_WEEK_SIGNS.map((d) => (
               <li key={d}>{d}</li>
             ))}

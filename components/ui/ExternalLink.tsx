@@ -30,7 +30,7 @@ export function TutorialLinks({ tutorials, className }: { tutorials: Tutorial[];
               href={t.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-line-strong hover:bg-slate-50"
+              className="group flex items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-line-strong hover:bg-surface-2"
             >
               <Icon size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1">

@@ -14,12 +14,17 @@ export function Disclosure({
   className?: string;
 }) {
   return (
-    <details className={cn('group rounded-xl border border-line bg-surface', className)} open={defaultOpen}>
-      <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-ink hover:bg-slate-50">
+    <details
+      className={cn('group rounded-2xl border border-line/80 bg-surface transition-shadow open:shadow-[var(--shadow-card)]', className)}
+      open={defaultOpen}
+    >
+      <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-2">
         <span className="min-w-0">{summary}</span>
-        <ChevronDown size={16} className="disclosure-icon shrink-0 text-muted transition-transform" aria-hidden />
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 ring-1 ring-line transition-colors group-open:bg-accent-soft group-open:text-accent">
+          <ChevronDown size={15} className="disclosure-icon transition-transform duration-300" aria-hidden />
+        </span>
       </summary>
-      <div className="border-t border-line px-4 py-3 text-sm text-ink-2">{children}</div>
+      <div className="border-t border-line/80 px-4 py-4 text-sm text-ink-2">{children}</div>
     </details>
   );
 }

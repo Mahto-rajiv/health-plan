@@ -1,6 +1,6 @@
 # Health Plan
 
-A personal, evidence-based app for viewing training, meal plans, nutrition and recovery guidance. It is view-only: nothing is logged or tracked. It is frontend-only: Next.js 16, React 19, TypeScript and Tailwind CSS 4. There is no backend, database or login. The only thing stored (in the browser's `localStorage`) is which meal plan you picked.
+A personal, evidence-based app for viewing training, meal plans, nutrition and recovery guidance. It is view-only: nothing is logged or tracked. It is frontend-only: Next.js 16, React 19, TypeScript and Tailwind CSS 4. There is no backend, database or login. The only things stored (in the browser's `localStorage`) are which meal plan you picked and your light/dark theme choice.
 
 ```bash
 npm install

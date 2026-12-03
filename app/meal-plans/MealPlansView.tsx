@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ShoppingBasket, CalendarDays, Wallet, Scale, Printer, ShieldCheck } from 'lucide-react';
 import { findPlan, ingredientValues, type ComputedPlan } from '@/lib/meal-plans';
 import { DAYS, type DayName, type PlanId } from '@/lib/data/meal-plans';
-import { BUDGET_NOTES, PANTRY_MONTHLY, FOOD_SAFETY, ENERGY_NOTE } from '@/lib/data/nutrition-guide';
+import { BUDGET_NOTES, PANTRY_MONTHLY, FOOD_SAFETY } from '@/lib/data/nutrition-guide';
 import { BUDGET, BUDGET_LABEL, DAILY, PHASES, PHASE_IDS, budgetStatus, type PhaseId } from '@/lib/config';
 import { PRICES_AS_OF } from '@/lib/data/prices';
 import { useSettings } from '@/lib/storage';
@@ -21,14 +21,15 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Callout } from '@/components/ui/Callout';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { MealCard } from '@/components/meals/MealCard';
 import { References } from '@/components/References';
 
 type View = 'day' | 'nutrients' | 'grocery' | 'prep';
 
 const STATUS_TONE = {
-  within: 'text-emerald-700',
-  over: 'text-rose-700',
+  within: 'text-good',
+  over: 'text-alert',
 } as const;
 
 export function MealPlansView() {
@@ -95,8 +96,8 @@ export function MealPlansView() {
 
       {view === 'day' && (
         <section aria-label="Daily meals" className="space-y-4">
-          <div className="scroll-x -mx-4 px-4 sm:mx-0 sm:px-0">
-            <div className="flex gap-1.5" role="group" aria-label="Day of week">
+          <div className="scroll-x -mx-4 -mt-2 px-4 pt-2 pb-1 sm:mx-0 sm:px-0">
+            <div className="flex gap-2 sm:grid sm:grid-cols-7" role="group" aria-label="Day of week">
               {DAYS.map((d) => {
                 const active = d === day;
                 const isToday = today ? dayName(today) === d : false;
@@ -108,12 +109,15 @@ export function MealPlansView() {
                     aria-label={`${d}${isToday ? ' (today)' : ''}`}
                     onClick={() => setPickedDay(d)}
                     className={cn(
-                      'flex min-w-[3.25rem] shrink-0 flex-col items-center rounded-xl border px-2.5 py-1.5 text-sm font-medium',
-                      active ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-ink-2 hover:bg-slate-50',
+                      'relative flex min-w-[3.5rem] shrink-0 flex-col items-center rounded-2xl border px-2.5 py-2 text-sm font-bold transition-all',
+                      active
+                        ? 'border-transparent bg-linear-to-br from-accent to-accent-strong text-on-accent shadow-[var(--shadow-glow)]'
+                        : 'border-line bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:-translate-y-0.5 hover:text-ink',
+                      isToday && !active && 'ring-2 ring-lime',
                     )}
                   >
                     {d.slice(0, 3)}
-                    <span className={cn('text-[10px] font-normal', active ? 'text-white/80' : 'text-muted')}>
+                    <span className={cn('text-[10px] font-medium', active ? 'text-on-accent/80' : 'text-muted')}>
                       {isToday ? 'today' : d === 'Saturday' || d === 'Sunday' ? 'home' : 'office'}
                     </span>
                   </button>
@@ -121,13 +125,6 @@ export function MealPlansView() {
               })}
             </div>
           </div>
-
-          <Callout tone="info" title="The day’s meals">
-            A banana 30–60 min before the morning gym, then four meals, no other snacks. <strong>Meal 1</strong> is the same every day (about 10 minutes) and is your post-workout meal.{' '}
-            <strong>Meal 2</strong> on weekdays is eaten cold at the office: no rice, dal, gravy or reheating.{' '}
-            <strong>Meal 3</strong> is the same Monday–Friday, eaten at the office in the late afternoon. Quantities change
-            with each phase. The foods stay the same all year. If a fruit or vegetable isn’t in the market, use the alternative listed under it, in the amount shown.
-          </Callout>
 
           <DayTotals
             totals={computed.totals}
@@ -139,14 +136,12 @@ export function MealPlansView() {
             phase={phase}
           />
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
             {computed.meals.map((pm, i) => (
               <MealCard key={`${day}-${pm.slot}`} planned={pm} totals={computed.mealTotals[i]} cost={computed.mealCosts[i]} />
             ))}
           </div>
-          <p className="text-xs text-muted">
-            Nutrient values are estimates from the Indian Food Composition Tables (2017) and USDA SR28. {ENERGY_NOTE}
-          </p>
+          <p className="text-xs text-muted">Nutrient values are estimates (IFCT 2017, USDA SR28).</p>
         </section>
       )}
 
@@ -174,8 +169,8 @@ function PlanPicker({ plans, value, onChange }: { plans: ComputedPlan[]; value: 
             <label
               key={p.def.id}
               className={cn(
-                'relative flex min-h-14 cursor-pointer flex-col justify-center rounded-xl border px-3 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
-                active ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-slate-50',
+                'relative flex min-h-16 cursor-pointer flex-col justify-center rounded-2xl border px-4 py-3 text-sm transition-all has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+                active ? 'border-accent bg-accent-soft shadow-[var(--shadow-glow)] ring-1 ring-accent' : 'border-line bg-surface shadow-[var(--shadow-card)] hover:-translate-y-0.5 hover:border-line-strong',
               )}
             >
               <input type="radio" name="meal-plan" value={p.def.id} checked={active} onChange={() => onChange(p.def.id)} className="sr-only" />
@@ -194,8 +189,8 @@ function PlanPicker({ plans, value, onChange }: { plans: ComputedPlan[]; value: 
 function PlanStat({ label, value, className, hint }: { label: string; value: string; className?: string; hint?: string }) {
   return (
     <div>
-      <div className="text-xs text-muted">{label}</div>
-      <div className={cn('font-semibold text-ink', className)}>{value}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</div>
+      <div className={cn('font-display mt-0.5 text-lg font-bold text-ink', className)}>{value}</div>
       {hint && <div className={cn('text-[11px]', className)}>{hint}</div>}
     </div>
   );
@@ -239,15 +234,13 @@ function DayTotals({
         {rows.map((r) => (
           <div key={r.label} className="min-w-0">
             <dt className="text-xs text-muted">{r.label}</dt>
-            <dd className={cn('text-sm font-semibold', r.ok ? 'text-ink' : 'text-amber-700')}>{r.value}</dd>
+            <dd className={cn('text-sm font-semibold', r.ok ? 'text-ink' : 'text-caution')}>{r.value}</dd>
             <dd className="text-[11px] text-muted">target {r.target}</dd>
           </div>
         ))}
       </dl>
       <p className="tabular mt-3 border-t border-line pt-2 text-xs text-muted">
-        Food today ≈ {formatINR(cost)} (this week’s average day ≈ {formatINR(averageCost)}). The monthly estimate also adds{' '}
-        {formatINR(PANTRY_MONTHLY)} a month (≈ {formatINR(PANTRY_MONTHLY / 30)} a day) for spices, salt, tea and other basics that no single meal
-        shows.
+        Food today ≈ {formatINR(cost)} · week average ≈ {formatINR(averageCost)} a day · pantry basics +{formatINR(PANTRY_MONTHLY)}/month
       </p>
     </Card>
   );
@@ -311,21 +304,19 @@ function GroceryView({ plan, plans }: { plan: ComputedPlan; plans: ComputedPlan[
               })}
             </tbody>
           </table>
-          <p className="mt-1 text-xs text-muted">
-            Same calorie, protein and micronutrient targets for all three; the non-veg plan is not healthier, it costs what it costs.
-          </p>
+          <p className="mt-1 text-xs text-muted">All three plans hit the same targets.</p>
         </div>
 
         <Callout tone="good" className="mt-4" title={`Within the ${formatINR(BUDGET.max)} budget`}>
-          Prices vary by city and season. Milk and curd average {Math.round(plan.dairyPerDay)} g a day in this plan, the least the nutrient
-          targets and fibre caps allow (the solver lowers dairy right after nutrition). Dairy is the low-fibre protein that fits under the
-          fibre caps, and the main source of B12 and calcium for vegetarians.
+          Prices vary by city and season.
         </Callout>
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-muted">
-          {BUDGET_NOTES.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
+        <Disclosure summary="About these prices" className="mt-4">
+          <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
+            {BUDGET_NOTES.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </Disclosure>
       </Card>
 
       <Card>
@@ -426,7 +417,7 @@ function PrepView({ plan }: { plan: ComputedPlan }) {
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href={`/meal-plans/cards?plan=${plan.def.id}&phase=${plan.phase}`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line-strong px-3 text-sm font-medium text-ink hover:bg-slate-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-2"
           >
             <Printer size={16} aria-hidden /> Printable dinner cooking cards
           </Link>

@@ -2,9 +2,9 @@ import { Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const tones = {
-  info: { cls: 'border-sky-200 bg-sky-50/60 text-sky-950', Icon: Info, icon: 'text-sky-600' },
-  caution: { cls: 'border-amber-200 bg-amber-50/70 text-amber-950', Icon: AlertTriangle, icon: 'text-amber-600' },
-  good: { cls: 'border-emerald-200 bg-emerald-50/60 text-emerald-950', Icon: CheckCircle2, icon: 'text-emerald-600' },
+  info: { cls: 'border-info-line/80 bg-linear-to-br from-info-soft to-surface', Icon: Info, icon: 'bg-info/12 text-info' },
+  caution: { cls: 'border-caution-line/80 bg-linear-to-br from-caution-soft to-surface', Icon: AlertTriangle, icon: 'bg-caution/12 text-caution' },
+  good: { cls: 'border-good-line/80 bg-linear-to-br from-good-soft to-surface', Icon: CheckCircle2, icon: 'bg-good/12 text-good' },
 } as const;
 
 export function Callout({
@@ -20,10 +20,12 @@ export function Callout({
 }) {
   const t = tones[tone];
   return (
-    <div className={cn('flex gap-3 rounded-xl border p-3.5 text-sm', t.cls, className)}>
-      <t.Icon size={18} className={cn('mt-0.5 shrink-0', t.icon)} aria-hidden />
-      <div className="min-w-0 space-y-1">
-        {title && <p className="font-medium">{title}</p>}
+    <div className={cn('flex gap-3 rounded-2xl border p-4 text-sm text-ink', t.cls, className)}>
+      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg', t.icon)}>
+        <t.Icon size={16} aria-hidden />
+      </span>
+      <div className="min-w-0 space-y-1 pt-0.5">
+        {title && <p className="font-semibold">{title}</p>}
         {children && <div className="leading-relaxed [&_a]:underline">{children}</div>}
       </div>
     </div>

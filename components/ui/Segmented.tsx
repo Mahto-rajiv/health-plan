@@ -44,13 +44,13 @@ export function Segmented<T extends string>({
     btn?.focus();
   };
   return (
-    <div className={cn('scroll-x -mx-4 px-4 sm:mx-0 sm:px-0', className)}>
+    <div className={cn('scroll-x -mx-4 -my-2 px-4 py-2 sm:mx-0 sm:px-0', className)}>
       <div
         ref={ref}
         role="tablist"
         aria-label={label}
         onKeyDown={onKey}
-        className={cn('inline-flex min-w-full gap-1 rounded-xl bg-slate-100 p-1 sm:min-w-0', stretch && 'flex w-full', wrap && 'grid w-full grid-cols-2 sm:grid-cols-4')}
+        className={cn('inline-flex min-w-full gap-1 rounded-2xl border border-line/70 bg-surface/80 p-1 shadow-[var(--shadow-card)] backdrop-blur sm:min-w-0', stretch && 'flex w-full', wrap && 'grid w-full grid-cols-2 sm:grid-cols-4')}
       >
         {options.map((o) => {
           const active = o.value === value;
@@ -64,14 +64,14 @@ export function Segmented<T extends string>({
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(o.value)}
               className={cn(
-                'flex shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors',
-                size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm',
+                'flex shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-xl font-semibold transition-all duration-200',
+                size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm',
                 stretch && 'flex-1',
-                active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+                active ? 'bg-solid text-on-solid shadow-[var(--shadow-lift)]' : 'text-muted hover:bg-surface-2 hover:text-ink',
               )}
             >
               <span>{o.label}</span>
-              {o.hint && <span className={cn('text-[11px] font-normal', active ? 'text-muted' : 'text-slate-400')}>{o.hint}</span>}
+              {o.hint && <span className={cn('text-[11px] font-normal', active ? 'text-on-solid/70' : 'text-muted/70')}>{o.hint}</span>}
             </button>
           );
         })}

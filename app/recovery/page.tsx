@@ -12,8 +12,10 @@ export default function RecoveryPage() {
   return (
     <>
       <PageHeader
+        icon={MoonStar}
+        tone="rest"
         title="Recovery"
-        description="Sleep, rest days and movement outside the gym. Training is where you create the stimulus; recovery is where you adapt to it."
+        description="Sleep, rest days and movement outside the gym."
       />
       <div className="space-y-5">
         <Card>
@@ -62,7 +64,7 @@ export default function RecoveryPage() {
             <CardHeader title="Rest & cardio days" icon={<CalendarDays size={18} />} />
             <ul className="space-y-2.5">
               {REST_DAYS.map((r) => (
-                <li key={r.day} className="rounded-xl bg-slate-50 p-3 text-sm">
+                <li key={r.day} className="rounded-xl bg-surface-2 p-3 text-sm">
                   <div className="font-medium text-ink">{r.day}</div>
                   <div className="mt-0.5 text-ink-2">{r.what}</div>
                 </li>
@@ -74,23 +76,23 @@ export default function RecoveryPage() {
         <Card>
           <CardHeader title="Am I recovering?" description="Use these signs rather than soreness to judge recovery." />
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-xl bg-emerald-50/60 p-3 text-sm">
-              <div className="font-medium text-emerald-900">Good signs</div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-emerald-950/80">
+            <div className="rounded-2xl border border-good-line/60 bg-good-soft p-4 text-sm">
+              <div className="font-semibold text-good">Good signs</div>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
                 {RECOVERY_SIGNS.good.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl bg-amber-50/70 p-3 text-sm">
-              <div className="font-medium text-amber-900">Warning signs</div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-amber-950/80">
+            <div className="rounded-2xl border border-caution-line/60 bg-caution-soft p-4 text-sm">
+              <div className="font-semibold text-caution">Warning signs</div>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
                 {RECOVERY_SIGNS.watch.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-line p-3 text-sm">
+            <div className="rounded-2xl border border-line p-4 text-sm">
               <div className="font-medium text-ink">What to do</div>
               <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
                 {RECOVERY_SIGNS.actions.map((s) => (
