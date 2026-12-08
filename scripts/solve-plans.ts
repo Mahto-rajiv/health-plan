@@ -36,7 +36,7 @@
 // Nov 2026: with the egg and non-veg plans and Phase 1 removed, there is one plan and
 // one set of targets. A fresh solve may not reproduce the committed amounts exactly.
 //
-// Env: CAP=₹ (cost ceiling), DAIRY_G / DAIRY_SHARE (exploration overrides), TL=seconds (default 300), GAP (default 0.005),
+// Env: CAP=₹ (cost ceiling), DAIRY_G / DAIRY_SHARE (exploration overrides), TL=seconds (default 60), GAP (default 0.03: the plan needn't be exactly optimal, owner Dec 2026),
 // NOWRITE=1 (don't write the quantities file), OFF=group,... (debugging).
 // Any EAR still missed is reported here and in the app; nothing is hidden.
 import { writeFileSync } from 'node:fs';
@@ -277,7 +277,7 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
   const bounds = vars.map((v) => ` ${Math.ceil(v.lo / v.step - 1e-9)} <= ${v.name} <= ${Math.floor(v.hi / v.step + 1e-9)}`);
   const lpFor = (obj: Coefs, extra: string[]) =>
     ['Minimize', ` obj: ${expr(obj)}`, 'Subject To', ...cons, ...extra, 'Bounds', ...bounds, ...free.map((f) => ` ${f} free`), 'General', ...vars.map((v) => ` ${v.name}`), 'End'].join('\n');
-  const opts = { time_limit: Number(process.env.TL ?? 300), mip_rel_gap: Number(process.env.GAP ?? 0.005), presolve: 'on' as const };
+  const opts = { time_limit: Number(process.env.TL ?? 60), mip_rel_gap: Number(process.env.GAP ?? 0.03), presolve: 'on' as const };
   // A time-limited run counts only if it found a feasible solution (finite objective).
   const ok = (r: { Status: string; ObjectiveValue: number }) => (r.Status === 'Optimal' || r.Status === 'Time limit reached') && Number.isFinite(r.ObjectiveValue);
 
