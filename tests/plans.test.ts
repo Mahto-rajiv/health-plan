@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { MEAL_PLAN, WEEKDAYS, DAYS, buildWeek, planDinners, mealsForDay, itemKey, type Meal } from '../lib/data/meal-plans';
 import { FOODS, FOOD_IDS, type FoodId } from '../lib/data/foods';
 import { DEFAULT_PRICE_TABLE } from '../lib/data/prices';
-import { BUDGET, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, DAILY, PLAN_RULES } from '../lib/config';
+import { BUDGET, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, DAILY, PLAN_RULES, PRIORITY_FLOORS } from '../lib/config';
 import { atwaterKcal, itemsNutrients, itemsCost } from '../lib/nutrition';
 import { computePlan, storageAdvice } from '../lib/meal-plans';
 import { PANTRY_MONTHLY, FOOD_SAFETY } from '../lib/data/nutrition-guide';
@@ -68,13 +68,45 @@ function allMeals(): Meal[] {
   return [...out.values()];
 }
 
+describe('priorities: gut > hair > overall health > bulking (PRIORITY_FLOORS)', () => {
+  const plan = computePlan();
+  const avgGrams = (foods: readonly string[]) =>
+    plan.days.reduce((s, d) => s + d.meals.flatMap((m) => m.meal.items).filter((i) => foods.includes(i.food)).reduce((a, i) => a + i.g, 0), 0) / 7;
+  const P = PRIORITY_FLOORS;
+  const hair = P.hair as Record<string, number>;
+  const avg = (k: string) => (plan.weeklyAverage as Record<string, number>)[k];
+  it('gut (hard): fibre every day, curd and pulses at their floors', () => {
+    for (const d of plan.days) assert.ok(d.totals.fiber >= P.gut.fibreDayMinG - 0.005, `${d.day}: fibre ${d.totals.fiber.toFixed(1)} g`);
+    assert.ok(avgGrams(['curd']) >= P.gut.curdAvgMinG - 0.5, `curd ${avgGrams(['curd']).toFixed(0)} g/day`);
+    assert.ok(avgGrams(P.gut.pulses) >= P.gut.pulsesAvgMinG - 0.5, `pulses ${avgGrams(P.gut.pulses).toFixed(0)} g/day`);
+  });
+  // Soft floors: the owner accepted small misses (≤ 3%) under the 2,600 kcal cap (Dec 2026).
+  it('hair: every hair nutrient within 3% of its floor', () => {
+    for (const [k, floor] of Object.entries(hair)) assert.ok(avg(k) >= floor * 0.97, `${k}: ${avg(k)} < 97% of ${floor}`);
+  });
+  it('overall health: every other planned nutrient within 3% of its RDA/AI', () => {
+    for (const n of NUTRIENTS) {
+      if (n.infoOnly || n.key === 'biotin' || !n.rda || n.key in hair) continue;
+      assert.ok(avg(n.key) >= n.rda * 0.97, `${n.key}: ${avg(n.key)} < 97% of ${n.rda}`);
+    }
+  });
+  it('bulking: protein within 3% of its floor', () => {
+    assert.ok(avg('protein') >= P.bulking.proteinAvgMinG * 0.97, `protein ${avg('protein').toFixed(1)} g`);
+  });
+});
+
 describe('the plan', () => {
-  it('is vegetarian: no egg, meat or fish in any meal, and none in the food table', () => {
+  it('is vegetarian + eggs: no meat or fish; eggs only in Meal 1, 3 a day', () => {
     const foods = new Set<string>(buildWeek().flatMap((d) => d.meals.flatMap((m) => m.meal.items.map((i) => i.food))));
-    for (const banned of ['egg', 'chicken', 'fish']) {
+    for (const banned of ['chicken', 'fish']) {
       assert.ok(!foods.has(banned), `a meal contains ${banned}`);
       assert.ok(!(banned in FOODS), `${banned} is still in the food table`);
     }
+    for (const d of buildWeek())
+      for (const m of d.meals) {
+        const eggG = m.meal.items.filter((i) => i.food === 'egg').reduce((s, i) => s + i.g, 0);
+        assert.equal(eggG, m.slot === 1 ? 150 : 0, `${d.day} slot ${m.slot}: ${eggG} g egg`);
+      }
   });
 
   const week = buildWeek();
@@ -293,10 +325,11 @@ describe('meal content', () => {
     for (const it of buildWeek()[0].meals[1].meal.items) assert.equal(it.g % 5, 0, `${it.food}: ${it.g} g`);
   });
 
-  it('curd review: some weekday has curd in at most 2 meals; the paneer roll has tofu', () => {
+  it('office curd: the same weight (lunch + Meal 3) every weekday; the paneer roll has tofu', () => {
     const week = buildWeek().filter((d) => !d.isWeekend);
-    const curdMeals = week.map((d) => d.meals.filter((pm) => pm.meal.items.some((it) => it.food === 'curd')).length);
-    assert.ok(Math.min(...curdMeals) <= 2, `curd meals per weekday ${curdMeals}`);
+    const office = week.map((d) => d.meals.filter((pm) => pm.slot === 2 || pm.slot === 3).flatMap((pm) => pm.meal.items).filter((it) => it.food === 'curd').reduce((a, it) => a + it.g, 0));
+    assert.ok(PLAN_RULES.officeCurdSameDaily);
+    assert.ok(office[0] > 0 && office.every((g) => g === office[0]), `office curd per weekday ${office}`);
     assert.ok(QUANTITIES['l-paneer-bhurji-roll'].tofu > 0);
   });
 
@@ -373,7 +406,7 @@ describe('food data provenance', () => {
   it('plant foods have no B12; edible share is between 0.3 and 1', () => {
     for (const id of FOOD_IDS) {
       const f = FOODS[id];
-      if (!['milk', 'curd', 'paneer', 'ghee'].includes(id)) assert.ok(!f.per100.b12, `${id} has B12`);
+      if (!['milk', 'curd', 'paneer', 'ghee', 'egg'].includes(id)) assert.ok(!f.per100.b12, `${id} has B12`);
       assert.ok(f.edible >= 0.3 && f.edible <= 1, `${id}: edible ${f.edible}`);
     }
   });
@@ -393,8 +426,8 @@ describe('food data provenance', () => {
     }
   });
 
-  it('daily targets match the brief (Phase 2: kcal 2550–2700, protein 110–125 g, fibre ≤ 50 g)', () => {
-    assert.deepEqual([KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX], [[2550, 2700], [110, 125], 50]);
+  it('daily targets match the brief (kcal 2550–2600, protein 110–125 g, fibre ≤ 50 g)', () => {
+    assert.deepEqual([KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX], [[2550, 2600], [110, 125], 50]);
   });
 
   it('itemsNutrients is additive', () => {

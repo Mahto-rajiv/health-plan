@@ -19,11 +19,11 @@ npm run plans:report # day-by-day calories, macros, micronutrients and cost for 
 |---|---|
 | `/` | Today: the session, today's meals with calories and protein, tonight's prep and tomorrow's session |
 | `/training` | Today's warm-up and workout with alternatives, the week and rescheduling rules, the full program with tutorials, cardio and mobility, progression and easy weeks |
-| `/meal-plans` | The 7-day vegetarian plan with swaps, vitamins and minerals (nutrient audit, fat limits), grocery list and cost, food safety; `/meal-plans/cards` prints the dinner cooking cards |
+| `/meal-plans` | The 7-day vegetarian + eggs plan (3 boiled eggs every morning) with swaps, vitamins and minerals (nutrient audit, fat limits), grocery list and cost, food safety; `/meal-plans/cards` prints the dinner cooking cards |
 | `/nutrition` | Targets and how they were derived, meal timing, training-day guidance, when to change the food, digestion, hydration, supplements |
 | `/recovery` | Sleep plan, desk-job movement, rest days, recovery signs |
 
-There is one meal plan with one set of daily targets (2,550–2,700 kcal, 110–125 g protein, fibre ≤ 50 g). The programme week is counted from Mon 9 Nov 2026 (`PROGRAM_START` in `lib/config.ts`).
+There is one meal plan with one set of daily targets (2,550–2,600 kcal, 110–125 g protein, fibre ≤ 50 g). The programme week is counted from Mon 9 Nov 2026 (`PROGRAM_START` in `lib/config.ts`).
 
 ## Code layout
 
@@ -31,7 +31,7 @@ There is one meal plan with one set of daily targets (2,550–2,700 kcal, 110–
 lib/data/          content as data, with no UI code
   foods.ts         food database
   prices.ts        default prices (estimates, dated)
-  meal-plans.ts    the vegetarian plan and its solved quantities; buildWeek() enforces the 4-meal structure
+  meal-plans.ts    the vegetarian + eggs plan and its solved quantities; buildWeek() enforces the 4-meal structure
   training.ts      sessions, exercises, phases, rescheduling rules, cardio, mobility
   nutrition-guide.ts, recovery.ts
   tutorials.ts     verified external links (exercise + cooking)

@@ -126,5 +126,6 @@ export const SOURCES: Record<string, FoodSource> = {
   cucumber: { ifct: 'D043', b12: 0, refuse: '11205', note: 'IFCT cucumber. Ends from USDA (3%).' },
   onion: { ifct: 'G017', b12: 0, refuse: '11282', note: 'IFCT onion, big. Skin and ends from USDA (10%).' },
   tomato: { ifct: 'D076', b12: 0, refuse: '11529', note: 'IFCT tomato, ripe, local. Core from USDA (9%).' },
+  egg: { check: '01123', ifct: 'M001', b12: '01123', note: 'IFCT egg, whole, raw. B12 from USDA whole egg. Bought by count; grams are without the shell.' },
   capsicum: { ifct: 'D033', b12: 0, refuse: '11333', note: 'IFCT capsicum, green. Seeds and core from USDA (18%).' },
 };

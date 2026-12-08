@@ -48,6 +48,7 @@ export interface ComputedPlan {
 
 const CATEGORY_ORDER: GroceryCategory[] = [
   'Dairy',
+  'Eggs',
   'Pulses & soya',
   'Grains & flours',
   'Vegetables',

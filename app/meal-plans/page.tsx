@@ -12,7 +12,7 @@ export default function MealPlansPage() {
         icon={UtensilsCrossed}
         tone="meal"
         title="Meal plans"
-        description="A 7-day vegetarian plan built to your daily targets: meals, nutrients, groceries and prep."
+        description="A 7-day vegetarian + eggs plan built to your daily targets: meals, nutrients, groceries and prep."
       />
       <MealPlansView />
     </>

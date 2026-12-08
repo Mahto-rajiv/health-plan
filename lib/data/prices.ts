@@ -56,6 +56,7 @@ export const DEFAULT_PRICES: Record<FoodId, PriceEntry> = {
   beetroot: { perKg: 50 },
   spinach: { perKg: 40 },
   potato: { perKg: 35 },
+  egg: { perKg: 140, note: '≈ ₹7 an egg, ~50 g edible' },
   orange: { perKg: 80, note: 'rough estimate (Nov 2026), not compared with any listing; varies a lot with the season' },
   muskmelon: { perKg: 50, note: 'rough estimate (Nov 2026), not compared with any listing; varies a lot with the season' },
   mango: { perKg: 100, note: 'rough estimate (Nov 2026), not compared with any listing; varies a lot with the season' },

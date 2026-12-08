@@ -160,10 +160,16 @@ const MORNING_PACK = 'Morning (about 3 minutes): pack the box straight from the 
 // (with or without tofu) moved the same curd to other meals and lost riboflavin
 // (PROGRESS.md, curd review). So curd stays, but the paneer roll lunch, which already
 // carries a dairy protein, has a peanut chutney instead, and that day has curd in
-// 2 meals, not 3. Without the curd, the vegetarian plan
+// 2 meals, not 3. Dec 2026 (owner): reversed. Every office day now has the same
+// curd (OFFICE_CURD in the lunch, plus Meal 3), so one fixed amount can be packed
+// daily; the solver holds the lunch curd equal Monday–Friday (PLAN_RULES.officeCurdSameDaily).
+// The roll needed less paneer and more tofu to stay under the saturated-fat limit.
+// Without the curd, the vegetarian plan
 // had no solution in the 35 g-fibre ramp weeks (removed Nov 2026) within the
 // saturated-fat limit unless the paneer roll also had tofu (fibre-free protein
 // with little saturated fat).
+/** Office lunches: the curd box, same weight every weekday (the solver picks it). */
+const OFFICE_CURD = { food: 'curd', g: 225, range: [100, 400], note: 'in its own leak-proof box' } as const;
 const PEANUT_CHUTNEY = { food: 'peanuts', g: 15, range: [10, 25], note: 'dry-roasted, ground into a green chutney' } as const;
 const CHUTNEY_STEP = 'Chutney: grind the roasted peanuts with a handful of mint and coriander, 1 green chilli, a small piece of garlic, salt, lemon juice and a little water. Keep it in a small closed box in the fridge and eat it within 2 days.';
 const MORNING_PACK_CHUTNEY = 'Morning (about 3 minutes): pack the box and the chutney straight from the fridge with the frozen bottle.';
@@ -197,32 +203,37 @@ const SEED_JAR = { slot: 'seeds', g: SEED_JAR_G, range: [SEED_JAR_G, SEED_JAR_G]
 const FRUIT1 = { slot: 'fruit1', g: 100, range: [100, 100], note: 'about ⅔ cup, cut, on the side' } as const;
 const SEED_JAR_KEEPS = `Sunday: fill the seed jar with equal weights of sunflower, pumpkin and sesame seeds (${(SEED_JAR_G * 7) / 3} g of each for the week), shake it and keep it closed in the fridge.`;
 
+// Dec 2026 (owner): 3 boiled eggs every morning, first held with no trade-off in gut health,
+// hair, overall health or bulking against the plan without them. The solver holds
+// floors in priority order (PRIORITY_FLOORS in lib/config.ts); the budget rose to pay for it.
+// The eggs replace the 10 g of peanuts, so Meal 1 keeps its 5 ingredients.
 const M1_VEG = meal({
   id: 'm1-veg',
-  title: 'Oats cooked in milk with peanuts and seeds, and {fruit1}',
+  title: 'Oats cooked in milk with seeds, 3 boiled eggs and {fruit1}',
   items: [
     { food: 'milk', g: 300 },
     { food: 'oats', g: 60 },
-    { food: 'peanuts', g: 10, range: [10, 10], note: 'dry-roasted, crushed, on top' },
     SEED_JAR,
+    { food: 'egg', g: 150, range: [150, 150], step: 50, note: '3 eggs, hard-boiled last night' },
     FRUIT1,
   ],
   steps: [
     'Bring the milk to a boil in a small pan.',
-    'Add the oats and simmer 3–4 minutes, stirring, until thick.',
-    'Take it off the heat, stir in 1½ heaped tbsp of the seed jar and top with the crushed roasted peanuts. Eat the {fruit1} alongside.',
+    'Add the oats and simmer 3–4 minutes until thick, stirring now and then; peel the 3 eggs boiled last night meanwhile.',
+    'Take it off the heat and stir in 1½ heaped tbsp of the seed jar. Season the eggs with salt and pepper or chaat masala; eat the {fruit1} alongside.',
   ],
   activeMin: 8,
   totalMin: 10,
   pots: 1,
-  flavour: 'Simmer with 2 crushed elaichi pods or a pinch of cinnamon. A pinch of jaggery if you want it sweeter (adds ~20 kcal a tsp). Dry-roast a week’s peanuts on Sunday so they stay crunchy.',
+  flavour: 'Simmer with 2 crushed elaichi pods or a pinch of cinnamon. A pinch of jaggery if you want it sweeter (adds ~20 kcal a tsp). Black pepper or chaat masala on the eggs.',
   substitutions: [
     { swap: 'Oats', with: 'Daliya, same weight (needs ~15 min, so cook 2 days’ worth at once)' },
-    { swap: 'Peanuts', with: 'Same weight of almonds (≈ 6× the price)' },
+    { swap: 'Boiled eggs', with: 'A 3-egg omelette (adds ~5 min and 1 tsp oil)' },
     { swap: 'Pumpkin seeds', with: 'Leave them out of the jar if they don’t suit you; the zinc then comes mostly from dals and atta' },
   ],
-  why: 'Quick, mostly carbohydrate with ~20 g protein, moderate in fat and fibre so it sits well on the commute. The seed jar adds zinc and iron (pumpkin seeds) and vitamin E (sunflower seeds).',
-  keeps: `${SEED_JAR_KEEPS} Dry-roast a week’s peanuts at the same time.`,
+  why: 'The post-workout meal: ~40 g protein, moderate in fat and fibre so it sits well on the commute. The eggs add protein, biotin, B12, selenium and vitamin A; the seed jar adds zinc and iron (pumpkin seeds) and vitamin E (sunflower seeds). Eggs are always eaten fully cooked: raw egg white blocks biotin.',
+  keeps: `${SEED_JAR_KEEPS} Boil tomorrow’s 3 eggs while dinner cooks (10 minutes), cool them in cold water and refrigerate. Food Standards Scotland advises eating hard-boiled eggs within 2 days.`,
+  tutorials: ['boiledEggs'],
   requiresReheat: false,
 });
 
@@ -267,7 +278,7 @@ const L_SATTU = meal({
     { food: 'atta', g: 75, note: '2 large parathas' },
     { food: 'sattu', g: 40, note: 'filling' },
     { food: 'oil', g: 12, note: 'dough and tawa' },
-    { food: 'curd', g: 225 },
+    OFFICE_CURD,
     { slot: 'salad', g: 80, range: [40, 120], note: '{salad}' },
     { food: 'lemon', g: 5, note: 'in the filling' },
     { food: 'sesame', g: 5, range: [0, 10], note: 'til, in the dough' },
@@ -298,16 +309,17 @@ const L_SATTU = meal({
 
 const L_PANEER_ROLL = meal({
   id: 'l-paneer-bhurji-roll',
-  title: 'Paneer-tofu bhurji rolls with peanut chutney',
+  title: 'Paneer-tofu bhurji rolls with peanut chutney and curd',
   items: [
     { food: 'atta', g: 90, note: '2 large rotis' },
-    { food: 'paneer', g: 110 },
-    { food: 'tofu', g: 50, range: [30, 150], note: 'firm, plain; crumbled' },
+    { food: 'paneer', g: 40, range: [20, 110] },
+    { food: 'tofu', g: 120, range: [30, 200], note: 'firm, plain; crumbled' },
     { food: 'onion', g: 35 },
     { food: 'tomato', g: 30 },
     { food: 'capsicum', g: 25 },
     { food: 'oil', g: 4 },
     PEANUT_CHUTNEY,
+    OFFICE_CURD,
   ],
   steps: [
     'Make the rotis.',
@@ -316,7 +328,7 @@ const L_PANEER_ROLL = meal({
     'Cool, then roll the bhurji inside the rotis and wrap in foil.',
     CHUTNEY_STEP,
     OVERNIGHT,
-    MORNING_PACK_CHUTNEY,
+    MORNING_PACK_CHUTNEY.replace('the frozen bottle', 'a box of curd and the frozen bottle'),
   ],
   activeMin: 20,
   totalMin: 25,
@@ -326,7 +338,7 @@ const L_PANEER_ROLL = meal({
     { swap: 'Tofu', with: 'Paneer, same weight (similar protein, about 12× the saturated fat)' },
     { swap: 'Capsicum', with: 'Grated carrot, or peas' },
   ],
-  why: 'Paneer and tofu travel safely cold for ~4 h with the frozen bottle and taste fine unheated. The paneer is this meal’s dairy, so the side is a peanut chutney rather than curd; the tofu replaces the curd’s protein without adding fibre or much saturated fat.',
+  why: 'Paneer and tofu travel safely cold for ~4 h with the frozen bottle and taste fine unheated. Mostly tofu, so the roll stays light in saturated fat and leaves room for the same curd box as every other office day.',
   keeps: COLD_PACK,
   tutorials: ['paneerBhurji', 'roti'],
   requiresReheat: false,
@@ -343,7 +355,7 @@ const L_CHILLA = meal({
     { food: 'onion', g: 70, note: 'chopped, with coriander' },
     { food: 'tomato', g: 70, note: 'chopped' },
     { food: 'oil', g: 6 },
-    { food: 'curd', g: 225 },
+    OFFICE_CURD,
   ],
   steps: [
     'Whisk the besan with water, salt, ajwain and haldi into a pouring batter; stir in the chopped onion, tomato, chilli and coriander.',
@@ -375,7 +387,7 @@ const L_SOYA_ROLL = meal({
     { food: 'soyaChunks', g: 45, note: 'soaked, squeezed, minced' },
     { slot: 'sabzi', g: 100, note: '{sabzi}, finely chopped' },
     { food: 'oil', g: 12 },
-    { food: 'curd', g: 250 },
+    OFFICE_CURD,
   ],
   steps: [
     'Night before, while dinner cooks: soak the soya chunks in hot water 10 minutes, squeeze out all the water and mince them in a mixer.',
@@ -408,7 +420,7 @@ const L_ALOO_PANEER = meal({
     { food: 'potato', g: 70, note: 'boiled with dinner' },
     { food: 'paneer', g: 75, note: 'grated' },
     { food: 'oil', g: 6 },
-    { food: 'curd', g: 225 },
+    OFFICE_CURD,
   ],
   steps: [
     'Mash the cooled boiled potato with the grated paneer, salt, green chilli, coriander and amchur.',
@@ -727,9 +739,9 @@ const W_MATAR_PANEER = meal({
 // ─── Plans ────────────────────────────────────────────────────────────────────
 
 export const MEAL_PLAN: MealPlanDefinition = {
-  name: 'Vegetarian plan',
-  diet: 'Vegetarian (dairy)',
-  summary: 'Dairy, pulses, soya and grains. Cold parathas and rolls for the office, dal-rice or a paneer dish for dinner.',
+  name: 'Vegetarian + eggs plan',
+  diet: 'Vegetarian (dairy) + 3 eggs a day',
+  summary: 'Dairy, pulses, soya, grains and 3 boiled eggs every morning. Cold parathas and rolls for the office, dal-rice or a paneer dish for dinner.',
   meal1: M1_VEG,
   weekdayMeal3: M3_WEEKDAY,
   lunches: { Monday: L_SATTU, Tuesday: L_PANEER_ROLL, Wednesday: L_CHILLA, Thursday: L_SOYA_ROLL, Friday: L_ALOO_PANEER },

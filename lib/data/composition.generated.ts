@@ -3753,6 +3753,78 @@ export const COMPOSITION = {
       "b12": 0
     }
   },
+  "egg": {
+    "source": "IFCT 2017 M001 (Egg, poultry, whole, raw); B12 from USDA SR28 01123 (Egg, whole, raw, fresh); not analysed in IFCT (0 in the package), so from USDA SR28 01123 (Egg, whole, raw, fresh): carbs",
+    "tabulatedKcal": 134.8,
+    "edible": 1,
+    "edibleSource": "Sold as eaten (no peel or seeds).",
+    "waterAsh": 77.32,
+    "check": {
+      "ndb": "01123",
+      "name": "Egg, whole, raw, fresh",
+      "values": {
+        "protein": 12.56,
+        "fat": 9.51,
+        "fiber": 0,
+        "calcium": 56,
+        "iron": 1.75,
+        "magnesium": 12,
+        "phosphorus": 198,
+        "potassium": 138,
+        "sodium": 142,
+        "zinc": 1.29,
+        "copper": 0.072,
+        "manganese": 0.028,
+        "selenium": 30.7,
+        "vitA": 160,
+        "vitE": 1.05,
+        "vitC": 0,
+        "thiamin": 0.04,
+        "riboflavin": 0.457,
+        "niacin": 2.858,
+        "b6": 0.17,
+        "folate": 47,
+        "b12": 0.89,
+        "vitK": 0.3,
+        "ala": 0.036,
+        "la": 1.531,
+        "sfa": 3.126,
+        "tfa": 0.038,
+        "carbs": 0.72
+      }
+    },
+    "values": {
+      "protein": 13.28,
+      "carbs": 0.72,
+      "fat": 9.15,
+      "fiber": 0,
+      "calcium": 49.44,
+      "iron": 1.82,
+      "zinc": 1.23,
+      "magnesium": 12.01,
+      "phosphorus": 185,
+      "potassium": 138,
+      "sodium": 123,
+      "copper": 0.07,
+      "selenium": 40.44,
+      "manganese": 0.02,
+      "thiamin": 0.06,
+      "riboflavin": 0.19,
+      "niacin": 3.629,
+      "b6": 0.16,
+      "folate": 49.32,
+      "vitC": 0,
+      "vitE": 1.47,
+      "vitK": 0,
+      "biotin": 18.24,
+      "ala": 0.02806,
+      "la": 1.022,
+      "sfa": 2.958,
+      "tfa": 0,
+      "vitA": 199.1,
+      "b12": 0.89
+    }
+  },
   "capsicum": {
     "source": "IFCT 2017 D033 (Capsicum, green); IFCT and USDA 11333 differ more than 4×, lower value used: folate (IFCT 51.85, USDA 10), vitE (IFCT 0.07, USDA 0.37), ala (IFCT 0.03708, USDA 0.008)",
     "tabulatedKcal": 16.25,
@@ -3824,7 +3896,7 @@ export const COMPOSITION = {
       "vitA": 27.33,
       "b12": 0
     }
-  },
+  }
 } satisfies Record<string, Composition>;
 
 /** Highest value per 100 g of each nutrient in any of the 8789 USDA SR28 foods (plausibility ceiling). */

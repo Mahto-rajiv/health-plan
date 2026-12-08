@@ -26,6 +26,10 @@
 //   • Variety: no food > 25% of the week's energy; every item
 //     inside its range; milk + curd ≤ 1,100 g a day (backstop).
 //   • Monthly cost ≤ CAP (default BUDGET.planningMax) at default prices.
+//   • Dec 2026, gut health first (PRIORITY_FLOORS.gut): fibre every day, weekly curd and pulses.
+// SOFT floors, Dec 2026 (PRIORITY_FLOORS), priced above everything else and in the owner's
+// order: hair nutrients (₹100,000 per 1% short) > every other RDA/AI (₹10,000) >
+// bulking protein (₹1,000).
 // A hard dairy cap was tried first: the plan was infeasible below ~1,100 g/day
 // because the calories then have to come from atta, rice and
 // pulses, which break the fibre caps. So dairy is priced instead.
@@ -42,7 +46,7 @@ import { SLOTS } from '../lib/data/produce';
 import { FOODS, type FoodId } from '../lib/data/foods';
 import { NUTRIENTS, type NutrientInfo } from '../lib/data/nutrients';
 import type { NutrientKey } from '../lib/data/nutrient-keys';
-import { BUDGET, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, ATWATER, PLAN_RULES } from '../lib/config';
+import { BUDGET, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, ATWATER, PLAN_RULES, PRIORITY_FLOORS } from '../lib/config';
 import { DEFAULT_PRICE_TABLE } from '../lib/data/prices';
 import { PANTRY_MONTHLY } from '../lib/data/nutrition-guide';
 
@@ -145,6 +149,7 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
   const adequacy: Coefs = new Map();
   const costObj: Coefs = new Map();
   const tidy: Coefs = new Map();
+  const priorityObj: Coefs = new Map();
   const dairyObj: Coefs = new Map(); // milk + curd grams, all days
   let weeklyExpr!: { cost: Coefs; weekly: Partial<Record<NutrientKey, Coefs>> };
 
@@ -208,6 +213,35 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
       for (const [f, e] of day.grams) for (const [v, k] of e) add(weekFood.get(f) ?? (weekFood.set(f, new Map()), weekFood.get(f)!), v, k * foodKcal(f));
       for (const t of TARGETS) for (const [v, k] of day.n[t.key]) add((weekly[t.key] ??= new Map()), v, k / 7);
     }
+    // Priorities (Dec 2026, PRIORITY_FLOORS in lib/config.ts): gut floors are hard; hair,
+    // overall health and bulking are soft floors priced in that order.
+    if (!OFF.has('priority')) {
+      const P = PRIORITY_FLOORS;
+      const weekGrams = (foods: readonly FoodId[]) => {
+        const e: Coefs = new Map();
+        for (const day of days) for (const f of foods) for (const [v, k] of day.grams.get(f) ?? []) add(e, v, k / 7);
+        return e;
+      };
+      for (const day of days) con(day.n.fiber, '>=', P.gut.fibreDayMinG);
+      con(weekGrams(['curd']), '>=', P.gut.curdAvgMinG);
+      con(weekGrams(P.gut.pulses as readonly FoodId[]), '>=', P.gut.pulsesAvgMinG);
+      const protein = weekly.protein ?? sum(...days.map((d) => scale(d.n.protein, 1 / 7)));
+      const soft = (name: string, e: Coefs, floor: number, w: number) => {
+        const sv = `pf_${name}`;
+        con(new Map([...e, [sv, 1]]), '>=', floor);
+        add(priorityObj, sv, w / floor);
+      };
+      const hair = P.hair as Record<string, number>;
+      for (const [k, floor] of Object.entries(hair)) soft(`hair_${k}`, k === 'protein' ? protein : weekly[k as NutrientKey]!, floor, P.weights.hair);
+      for (const t of TARGETS) if (t.rda && !(t.key in hair)) soft(`overall_${t.key}`, weekly[t.key]!, t.rda, P.weights.overall);
+      soft('bulking_protein', protein, P.bulking.proteinAvgMinG, P.weights.bulking);
+    }
+    // Office curd: the lunch curd is the same weight every weekday (Meal 3 is one meal for all of them).
+    if (PLAN_RULES.officeCurdSameDaily && !OFF.has('officecurd')) {
+      const curdVars = DAYS.slice(0, 5).map((d) => varOf.get(`${mealsForDay(d)[2].id}|curd`));
+      if (curdVars.some((v) => !v)) throw new Error('every office lunch needs a curd item (PLAN_RULES.officeCurdSameDaily)');
+      for (const v of curdVars.slice(1)) con(new Map([[v!.name, v!.step], [curdVars[0]!.name, -curdVars[0]!.step]]), '=', 0);
+    }
     // Variety: no food > 25% of the week's energy.
     if (!OFF.has('variety')) for (const [, e] of weekFood) con(sum(e, scale(weekKcal, -PLAN_RULES.foodEnergyShareMax)), '<=', 0);
     const monthly = scale(weekCost, 30 / 7);
@@ -253,18 +287,20 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
   // can't be given a starting solution. A single weighted run is as easy to solve as the
   // adequacy run alone.
   const t0 = Date.now();
-  const r = highs.solve(lpFor(sum(scale(adequacy, W_ADEQUACY), scale(dairyObj, W_DAIRY), costObj, scale(tidy, 2)), []), opts);
+  const r = highs.solve(lpFor(sum(priorityObj, scale(adequacy, W_ADEQUACY), scale(dairyObj, W_DAIRY), costObj, scale(tidy, 2)), []), opts);
   if (!ok(r)) throw new Error(`cap ₹${cap}: ${r.Status}`);
   const use = r;
   const value = (name: string) => (use.Columns as Record<string, { Primal: number }>)[name]?.Primal ?? 0;
   const grams = new Map<string, number>();
   for (const v of vars) grams.set(`${v.meal.id}|${v.key}`, Math.round(value(v.name)) * v.step);
   const evalE = (e: Coefs) => [...e].reduce((t, [v, k]) => t + k * Math.round(value(v)), 0);
+  const missed = [...priorityObj.keys()].filter((v) => value(v) > 1e-6).map((v) => v.slice(3));
   const monthlyCost = evalE(weeklyExpr.cost) + PANTRY_MONTHLY;
   const weekly = Object.fromEntries(Object.entries(weeklyExpr.weekly).map(([k, e]) => [k, evalE(e!)])) as Partial<Record<NutrientKey, number>>;
   console.log(
     `${r.Status} in ${((Date.now() - t0) / 1000).toFixed(0)} s; shortfall score ${evalE(adequacy).toFixed(1)}, milk + curd ${Math.round(evalE(dairyObj) / DAYS.length)} g/day, ₹${Math.round(monthlyCost)}/month`,
   );
+  if (missed.length) console.log(`priority floors not fully met: ${missed.join(', ')}`);
   return { grams, status: r.Status, monthlyCost, weekly };
 }
 

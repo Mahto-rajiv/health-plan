@@ -24,7 +24,8 @@ export type GroceryCategory =
   | 'Nuts & seeds'
   | 'Fruit'
   | 'Vegetables'
-  | 'Fats & oils';
+  | 'Fats & oils'
+  | 'Eggs';
 
 /** Nutrient totals. kcal is computed from the macros; missing source values count as 0 (see missingNutrients). */
 export type Nutrients = { kcal: number } & Record<NutrientKey, number>;
@@ -238,6 +239,12 @@ const META = {
     name: 'Spinach / palak',
     category: 'Vegetables',
     buyUnit: { label: '1 bunch (~250 g)', grams: 250 },
+  },
+  egg: {
+    name: 'Egg',
+    category: 'Eggs',
+    buyUnit: { label: 'tray of 30', grams: 1500 },
+    measure: { label: 'egg', grams: 50 },
   },
   potato: {
     name: 'Potato',

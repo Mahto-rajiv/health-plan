@@ -45,6 +45,9 @@ export const EXERCISE_TUTORIALS = {
 } satisfies Record<string, Tutorial[]>;
 
 export const COOKING_TUTORIALS = {
+  boiledEggs: [
+    { title: 'How to Perfectly Boil Eggs', url: 'https://www.sanjeevkapoor.com/Recipe/How-to-Perfectly-Boil-Eggs-.html', source: 'Sanjeev Kapoor', kind: 'article' },
+  ],
   sattuDrink: [
     { title: 'Sattu Ka Namkeen Sharbat', url: 'https://www.archanaskitchen.com/recipe/sattu-ka-namkeen-sharbat-recipe', source: "Archana's Kitchen", kind: 'article' },
   ],
