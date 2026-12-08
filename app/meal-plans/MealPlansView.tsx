@@ -3,15 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ShoppingBasket, CalendarDays, Wallet, Scale, Printer, ShieldCheck } from 'lucide-react';
-import { findPlan, ingredientValues, type ComputedPlan } from '@/lib/meal-plans';
-import { DAYS, type DayName, type PlanId } from '@/lib/data/meal-plans';
+import { ingredientValues, type ComputedPlan } from '@/lib/meal-plans';
+import { DAYS, type DayName } from '@/lib/data/meal-plans';
 import { BUDGET_NOTES, PANTRY_MONTHLY, FOOD_SAFETY } from '@/lib/data/nutrition-guide';
-import { BUDGET, BUDGET_LABEL, DAILY, PHASES, PHASE_IDS, budgetStatus, type PhaseId } from '@/lib/config';
+import { BUDGET, BUDGET_LABEL, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, budgetStatus } from '@/lib/config';
 import { PRICES_AS_OF } from '@/lib/data/prices';
-import { useSettings } from '@/lib/storage';
 import { useToday } from '@/lib/hooks';
-import { usePlans, usePrices } from '@/lib/plan-hooks';
-import { parsePhase, phaseOn } from '@/lib/phase';
+import { usePlan, usePrices } from '@/lib/plan-hooks';
 import { NutrientAudit } from '@/components/meals/NutrientAudit';
 import { dayName } from '@/lib/dates';
 import { formatINR, roundTo, cn } from '@/lib/utils';
@@ -25,6 +23,9 @@ import { Disclosure } from '@/components/ui/Disclosure';
 import { MealCard } from '@/components/meals/MealCard';
 import { References } from '@/components/References';
 
+/** "a–b", or just "a" when both ends round to the same value. */
+const span = (a: number | string, b: number | string) => (a === b ? `${a}` : `${a}–${b}`);
+
 type View = 'day' | 'nutrients' | 'grocery' | 'prep';
 
 const STATUS_TONE = {
@@ -33,50 +34,27 @@ const STATUS_TONE = {
 } as const;
 
 export function MealPlansView() {
-  const [settings, setSettings] = useSettings();
   const today = useToday();
-  const activePhase = phaseOn(today);
-  const [pickedPhase, setPickedPhase] = useState<PhaseId | null>(null);
-  const phase: PhaseId = pickedPhase ?? activePhase;
-  const plans = usePlans(phase);
+  const plan = usePlan();
   const [pickedDay, setPickedDay] = useState<DayName | null>(null);
   const [view, setView] = useState<View>('day');
 
-  const plan = findPlan(plans, settings.planId);
   const day: DayName = pickedDay ?? (today ? dayName(today) : 'Monday');
   const computed = plan.days.find((d) => d.day === day)!;
   const status = budgetStatus(plan.monthlyCost);
 
   return (
     <div className="space-y-5">
-      <div>
-        <div className="mb-1 text-xs font-medium text-muted">Phase</div>
-        <Segmented<string>
-          wrap
-          label="Phase"
-          value={String(phase)}
-          onChange={(v) => setPickedPhase(parsePhase(v))}
-          options={PHASE_IDS.map((p) => ({ value: String(p), label: `Phase ${p}${p === activePhase ? ' · now' : ''}` }))}
-        />
-        <p className="mt-1.5 text-xs text-muted">
-          Weeks {PHASES[phase].weeks[0]}
-          {PHASES[phase].weeks[1] ? `–${PHASES[phase].weeks[1]}` : '+'}: {PHASES[phase].goal}
-        </p>
-      </div>
-
-      <PlanPicker plans={plans} value={plan.def.id} onChange={(id) => setSettings((s) => ({ ...s, planId: id }))} />
-
-      <Card className="space-y-3">
+      <Card className="rise space-y-3 bg-linear-to-br from-surface to-accent-soft/40">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold text-ink">{plan.def.name}</h2>
           <Badge tone="outline">{plan.def.diet}</Badge>
-          {plan.eggsPerWeek > 0 && <Badge tone="neutral">{plan.eggsPerWeek} eggs/week</Badge>}
         </div>
         <p className="text-sm text-ink-2">{plan.def.summary}</p>
-        <div className="tabular grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm sm:grid-cols-4">
-          <PlanStat label="Calories / day" value={`${roundKcal(plan.ranges.kcal[0])}–${roundKcal(plan.ranges.kcal[1])}`} />
-          <PlanStat label="Protein / day" value={`${Math.round(plan.ranges.protein[0])}–${Math.round(plan.ranges.protein[1])} g`} />
-          <PlanStat label="Fibre / day" value={`${Math.round(plan.ranges.fiber[0])}–${Math.round(plan.ranges.fiber[1])} g`} />
+        <div className="tabular grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
+          <PlanStat label="Calories / day" value={span(roundKcal(plan.ranges.kcal[0]), roundKcal(plan.ranges.kcal[1]))} />
+          <PlanStat label="Protein / day" value={`${span(Math.round(plan.ranges.protein[0]), Math.round(plan.ranges.protein[1]))} g`} />
+          <PlanStat label="Fibre / day" value={`${span(Math.round(plan.ranges.fiber[0]), Math.round(plan.ranges.fiber[1]))} g`} />
           <PlanStat label="Est. cost / month" value={formatINR(roundTo(plan.monthlyCost, 100))} className={STATUS_TONE[status]} hint={BUDGET_LABEL[status]} />
         </div>
       </Card>
@@ -95,7 +73,7 @@ export function MealPlansView() {
       />
 
       {view === 'day' && (
-        <section aria-label="Daily meals" className="space-y-4">
+        <section aria-label="Daily meals" className="fade-in space-y-4">
           <div className="scroll-x -mx-4 -mt-2 px-4 pt-2 pb-1 sm:mx-0 sm:px-0">
             <div className="flex gap-2 sm:grid sm:grid-cols-7" role="group" aria-label="Day of week">
               {DAYS.map((d) => {
@@ -109,7 +87,7 @@ export function MealPlansView() {
                     aria-label={`${d}${isToday ? ' (today)' : ''}`}
                     onClick={() => setPickedDay(d)}
                     className={cn(
-                      'relative flex min-w-[3.5rem] shrink-0 flex-col items-center rounded-2xl border px-2.5 py-2 text-sm font-bold transition-all',
+                      'press t-ui relative flex min-w-[3.5rem] shrink-0 flex-col items-center rounded-2xl border px-2.5 py-2 text-sm font-bold',
                       active
                         ? 'border-transparent bg-linear-to-br from-accent to-accent-strong text-on-accent shadow-[var(--shadow-glow)]'
                         : 'border-line bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:-translate-y-0.5 hover:text-ink',
@@ -127,16 +105,16 @@ export function MealPlansView() {
           </div>
 
           <DayTotals
+            key={`totals-${day}`}
             totals={computed.totals}
             minutes={computed.activeMinutes}
             morning={computed.morningMinutes}
             weekend={computed.isWeekend}
             cost={computed.cost}
             averageCost={plan.weeklyFoodCost / 7}
-            phase={phase}
           />
 
-          <div className="grid items-start gap-4 xl:grid-cols-2">
+          <div key={day} className="stagger grid items-start gap-4 xl:grid-cols-2">
             {computed.meals.map((pm, i) => (
               <MealCard key={`${day}-${pm.slot}`} planned={pm} totals={computed.mealTotals[i]} cost={computed.mealCosts[i]} />
             ))}
@@ -146,43 +124,14 @@ export function MealPlansView() {
       )}
 
       {view === 'nutrients' && (
-        <Card>
+        <Card className="fade-in">
           <NutrientAudit plan={plan} />
         </Card>
       )}
 
-      {view === 'grocery' && <GroceryView plan={plan} plans={plans} />}
+      {view === 'grocery' && <GroceryView plan={plan} />}
       {view === 'prep' && <PrepView plan={plan} />}
     </div>
-  );
-}
-
-function PlanPicker({ plans, value, onChange }: { plans: ComputedPlan[]; value: PlanId; onChange: (id: PlanId) => void }) {
-  return (
-    <fieldset>
-      <legend className="sr-only">Meal plan</legend>
-      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
-        {plans.map((p) => {
-          const active = p.def.id === value;
-          const status = budgetStatus(p.monthlyCost);
-          return (
-            <label
-              key={p.def.id}
-              className={cn(
-                'relative flex min-h-16 cursor-pointer flex-col justify-center rounded-2xl border px-4 py-3 text-sm transition-all has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
-                active ? 'border-accent bg-accent-soft shadow-[var(--shadow-glow)] ring-1 ring-accent' : 'border-line bg-surface shadow-[var(--shadow-card)] hover:-translate-y-0.5 hover:border-line-strong',
-              )}
-            >
-              <input type="radio" name="meal-plan" value={p.def.id} checked={active} onChange={() => onChange(p.def.id)} className="sr-only" />
-              <span className={cn('font-semibold', active ? 'text-accent-strong' : 'text-ink')}>{p.def.shortName}</span>
-              <span className={cn('tabular text-xs', STATUS_TONE[status])}>
-                ≈ {formatINR(roundTo(p.monthlyCost, 100))}/mo · {BUDGET_LABEL[status]}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
   );
 }
 
@@ -203,7 +152,6 @@ function DayTotals({
   weekend,
   cost,
   averageCost,
-  phase,
 }: {
   totals: Nutrients;
   minutes: number;
@@ -211,21 +159,19 @@ function DayTotals({
   weekend: boolean;
   cost: number;
   averageCost: number;
-  phase: PhaseId;
 }) {
-  const P = PHASES[phase];
   const fatPct = ((totals.fat * 9) / totals.kcal) * 100;
   const rows = [
-    { label: 'Calories', value: `${roundKcal(totals.kcal)}`, target: `${P.kcal[0].toLocaleString('en-IN')}–${P.kcal[1].toLocaleString('en-IN')}`, ok: totals.kcal >= P.kcal[0] && totals.kcal <= P.kcal[1] },
-    { label: 'Protein', value: `${Math.round(totals.protein)} g`, target: `${Math.round(P.protein[0])}–${Math.round(P.protein[1])} g`, ok: totals.protein >= P.protein[0] && totals.protein <= P.protein[1] },
-    { label: 'Fibre', value: `${Math.round(totals.fiber)} g`, target: `≤ ${P.fibreMax} g`, ok: totals.fiber <= P.fibreMax },
-    { label: 'Fat', value: `${Math.round(totals.fat)} g (${Math.round(fatPct)}%)`, target: `${DAILY.fatEnergy[0] * 100}–${DAILY.fatEnergy[1] * 100}% of energy`, ok: fatPct >= DAILY.fatEnergy[0] * 100 - 1 && fatPct <= DAILY.fatEnergy[1] * 100 + 1 },
-    { label: 'Carbs (available)', value: `${Math.round(totals.carbs)} g`, target: 'the rest', ok: true },
+    { label: 'Calories', value: `${roundKcal(totals.kcal)}`, target: `${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}`, ok: totals.kcal >= KCAL_RANGE[0] && totals.kcal <= KCAL_RANGE[1], frac: totals.kcal / KCAL_RANGE[1] },
+    { label: 'Protein', value: `${Math.round(totals.protein)} g`, target: `${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g`, ok: totals.protein >= PROTEIN_RANGE[0] && totals.protein <= PROTEIN_RANGE[1], frac: totals.protein / PROTEIN_RANGE[1] },
+    { label: 'Fibre', value: `${Math.round(totals.fiber)} g`, target: `≤ ${FIBRE_MAX} g`, ok: totals.fiber <= FIBRE_MAX, frac: totals.fiber / FIBRE_MAX },
+    { label: 'Fat', value: `${Math.round(totals.fat)} g (${Math.round(fatPct)}%)`, target: `${DAILY.fatEnergy[0] * 100}–${DAILY.fatEnergy[1] * 100}% of energy`, ok: fatPct >= DAILY.fatEnergy[0] * 100 - 1 && fatPct <= DAILY.fatEnergy[1] * 100 + 1, frac: fatPct / (DAILY.fatEnergy[1] * 100) },
+    { label: 'Carbs (available)', value: `${Math.round(totals.carbs)} g`, target: 'the rest', ok: true, frac: undefined as number | undefined },
   ];
   return (
-    <Card as="div" className="p-4">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-semibold text-ink">Day total vs {P.name.split(' · ')[0]} target</h3>
+    <Card as="div" className="fade-in p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-sm font-bold tracking-tight text-ink">Day total vs daily target</h3>
         <p className="tabular text-xs text-muted">
           {weekend ? `~${minutes} min hands-on cooking` : `~${morning} min hands-on before you leave · ~${minutes} min cooking in all (most of it the evening before)`}
         </p>
@@ -235,7 +181,15 @@ function DayTotals({
           <div key={r.label} className="min-w-0">
             <dt className="text-xs text-muted">{r.label}</dt>
             <dd className={cn('text-sm font-semibold', r.ok ? 'text-ink' : 'text-caution')}>{r.value}</dd>
-            <dd className="text-[11px] text-muted">target {r.target}</dd>
+            {r.frac !== undefined && (
+              <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2 ring-1 ring-line/70">
+                <div
+                  className={cn('h-full w-full origin-left rounded-full transition-transform duration-[var(--dur-enter)] ease-[var(--ease-out)]', r.ok ? 'bg-accent' : 'bg-caution')}
+                  style={{ transform: `scaleX(${Math.min(Math.max(r.frac, 0), 1)})` }}
+                />
+              </div>
+            )}
+            <dd className="mt-1 text-[11px] text-muted">target {r.target}</dd>
           </div>
         ))}
       </dl>
@@ -246,16 +200,15 @@ function DayTotals({
   );
 }
 
-function GroceryView({ plan, plans }: { plan: ComputedPlan; plans: ComputedPlan[] }) {
+function GroceryView({ plan }: { plan: ComputedPlan }) {
   const status = budgetStatus(plan.monthlyCost);
-  const cheapest = Math.min(...plans.map((p) => p.costPer10gProtein));
   return (
-    <section aria-label="Groceries and cost" className="space-y-4">
+    <section aria-label="Groceries and cost" className="stagger space-y-4">
       <Card>
         <CardHeader
           title="Budget"
           icon={<Wallet size={18} />}
-          description={`${formatINR(BUDGET.max)} a month is the ceiling, not a target. The plans are built in this order: safety and the hard rules first, then vitamins and minerals, then less dairy, and only then the lowest cost. No average need (EAR) is given up to save money; a ★ nutrient’s RDA only if closing each 1% of the gap would cost over ₹300 a month. They are held to ${formatINR(BUDGET.planningMax)} at the default prices, leaving 10% for prices that are higher than estimated. Food only, no supplements. Prices are estimates (${PRICES_AS_OF}).`}
+          description={`${formatINR(BUDGET.max)} a month is the ceiling, not a target. The plan is built in this order: safety and the hard rules first, then vitamins and minerals, then less dairy, and only then the lowest cost. No average need (EAR) is given up to save money; a ★ nutrient’s RDA only if closing each 1% of the gap would cost over ₹300 a month. It is held to ${formatINR(BUDGET.planningMax)} at the default prices, leaving 10% for prices that are higher than estimated. Food only, no supplements. Prices are estimates (${PRICES_AS_OF}).`}
         />
         <div className="tabular grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>
@@ -267,44 +220,10 @@ function GroceryView({ plan, plans }: { plan: ComputedPlan; plans: ComputedPlan[
             <div className={cn('text-lg font-semibold', STATUS_TONE[status])}>≈ {formatINR(roundTo(plan.monthlyCost, 100))}</div>
             <div className={cn('text-xs', STATUS_TONE[status])}>{BUDGET_LABEL[status]}</div>
           </div>
-        </div>
-
-        <div className="mt-4 overflow-x-auto">
-          <table className="tabular w-full text-left text-sm">
-            <caption className="mb-1 text-left text-xs text-muted">
-              All three plans in {PHASES[plan.phase].name.split(' · ')[0]}
-            </caption>
-            <thead>
-              <tr className="border-b border-line text-xs text-muted">
-                <th scope="col" className="py-1.5 pr-2 font-medium">Plan</th>
-                <th scope="col" className="px-2 py-1.5 text-right font-medium">Per month</th>
-                <th scope="col" className="py-1.5 pl-2 text-right font-medium">₹ / 10 g protein</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {plans.map((p) => {
-                const st = budgetStatus(p.monthlyCost);
-                return (
-                  <tr key={p.def.id}>
-                    <th scope="row" className={cn('py-1.5 pr-2 font-normal', p.def.id === plan.def.id ? 'font-medium text-ink' : 'text-ink-2')}>
-                      {p.def.shortName}
-                    </th>
-                    <td className={cn('px-2 py-1.5 text-right', STATUS_TONE[st])}>
-                      ≈ {formatINR(roundTo(p.monthlyCost, 100))}
-                      <span className="block text-[11px]">{BUDGET_LABEL[st]}</span>
-                    </td>
-                    <td className="py-1.5 pl-2 text-right">
-                      ₹{p.costPer10gProtein.toFixed(1)}
-                      <span className="block text-[11px] text-muted">
-                        {p.costPer10gProtein > cheapest + 0.05 ? `+${Math.round((p.costPer10gProtein / cheapest - 1) * 100)}% vs cheapest` : 'cheapest'}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="mt-1 text-xs text-muted">All three plans hit the same targets.</p>
+          <div>
+            <div className="text-xs text-muted">Per 10 g of protein</div>
+            <div className="text-lg font-semibold">₹{plan.costPer10gProtein.toFixed(1)}</div>
+          </div>
         </div>
 
         <Callout tone="good" className="mt-4" title={`Within the ${formatINR(BUDGET.max)} budget`}>
@@ -323,7 +242,7 @@ function GroceryView({ plan, plans }: { plan: ComputedPlan; plans: ComputedPlan[
         <CardHeader
           title="Weekly grocery list"
           icon={<ShoppingBasket size={18} />}
-          description="Quantities for one week, as bought: dry weight for pulses and grains, whole produce including peel and trimmings, edible portion for meat and fish."
+          description="Quantities for one week, as bought: dry weight for pulses and grains, whole produce including peel and trimmings."
         />
         <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
           {plan.grocery.map((g) => (
@@ -390,7 +309,7 @@ function IngredientValueCard() {
         </table>
       </div>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted">
-        <li>Weights are dry for pulses, grains and soya, and raw edible portion for chicken and fish.</li>
+        <li>Weights are dry for pulses, grains and soya.</li>
         <li>
           Cheap is not the only test. Pulses bring a lot of fibre with their protein, which is why the plans cap them early on and
           lean on dairy; grains and pulses also complement each other’s amino acids.
@@ -403,7 +322,7 @@ function IngredientValueCard() {
 
 function PrepView({ plan }: { plan: ComputedPlan }) {
   return (
-    <section aria-label="Preparation and safety" className="grid gap-4 lg:grid-cols-2">
+    <section aria-label="Preparation and safety" className="stagger grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader title="Weekly preparation" icon={<CalendarDays size={18} />} description="What to do ahead, so weekday mornings stay short." />
         <ol className="space-y-3 text-sm">
@@ -416,8 +335,8 @@ function PrepView({ plan }: { plan: ComputedPlan }) {
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
-            href={`/meal-plans/cards?plan=${plan.def.id}&phase=${plan.phase}`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-2"
+            href="/meal-plans/cards"
+            className="press t-ui inline-flex min-h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-medium text-ink hover:bg-surface-2"
           >
             <Printer size={16} aria-hidden /> Printable dinner cooking cards
           </Link>

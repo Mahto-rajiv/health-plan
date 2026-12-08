@@ -21,11 +21,11 @@ export function SessionExercises({ sessionId, week }: { sessionId: SessionId; we
       {week <= 2 ? (
         <p className="mb-3 rounded-xl border border-caution-line/60 bg-caution-soft p-3 text-xs font-medium text-caution">Learning weeks (1–2): fewer sets, and stop with 3–4 good reps left. The set counts below already include this.</p>
       ) : null}
-      <ol className="space-y-3">
+      <ol className="stagger space-y-3">
         {exercises.map((ex, i) => {
           const sets = setsFor(ex, week);
           return (
-            <li key={ex.id} className="rounded-xl border border-line p-3">
+            <li key={ex.id} className="rounded-xl border border-line p-3 transition-colors duration-200 hover:border-line-strong">
               <div className="flex items-start gap-3">
                 <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 ring-1 ring-line text-xs font-semibold text-ink-2" aria-hidden>
                   {i + 1}

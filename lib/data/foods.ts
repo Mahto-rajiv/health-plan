@@ -24,8 +24,7 @@ export type GroceryCategory =
   | 'Nuts & seeds'
   | 'Fruit'
   | 'Vegetables'
-  | 'Fats & oils'
-  | 'Eggs, meat & fish';
+  | 'Fats & oils';
 
 /** Nutrient totals. kcal is computed from the macros; missing source values count as 0 (see missingNutrients). */
 export type Nutrients = { kcal: number } & Record<NutrientKey, number>;
@@ -37,8 +36,6 @@ export interface FoodMeta {
   buyUnit: { label: string; grams: number };
   /** Optional household measure shown next to grams. */
   measure?: { label: string; grams: number };
-  isEgg?: boolean;
-  isMeatOrFish?: boolean;
 }
 
 const META = {
@@ -246,25 +243,6 @@ const META = {
     name: 'Potato',
     category: 'Vegetables',
     buyUnit: { label: '1 kg', grams: 1000 },
-  },
-  egg: {
-    name: 'Egg',
-    category: 'Eggs, meat & fish',
-    buyUnit: { label: 'tray of 30', grams: 1500 },
-    measure: { label: 'egg', grams: 50 },
-    isEgg: true,
-  },
-  chicken: {
-    name: 'Chicken (raw, edible part — curry cut or boneless)',
-    category: 'Eggs, meat & fish',
-    buyUnit: { label: '500 g', grams: 500 },
-    isMeatOrFish: true,
-  },
-  fish: {
-    name: 'Rohu / katla fish (raw, edible part)',
-    category: 'Eggs, meat & fish',
-    buyUnit: { label: '500 g', grams: 500 },
-    isMeatOrFish: true,
   },
   orange: {
     name: 'Orange / kinnow',

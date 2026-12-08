@@ -1,16 +1,16 @@
-// Picks the gram amount of every meal item for every phase, and
+// Picks the gram amount of every meal item and
 // writes lib/data/plan-quantities.generated.ts. Run: npm run solve
 //
 // A mixed-integer linear programme solved with HiGHS (npm `highs`, MIT; a
 // dev-only dependency, not shipped to the browser). Inputs are all in the repo:
 // meals and their allowed ranges (lib/data/meal-plans.ts), fruit and vegetables
 // (lib/data/produce.ts), food composition (lib/data/composition.generated.ts),
-// reference intakes (lib/data/nutrients.ts), phases, budget and variety rules
+// reference intakes (lib/data/nutrients.ts), daily targets, budget and variety rules
 // (lib/config.ts), and default prices (lib/data/prices.ts).
 //
 // Round 3 (owner): (a) hard limits, then (b) nutrient adequacy, then (c) the
 // lowest cost; and dairy must not carry the diet. Hard limits are constraints; the
-// rest is one objective whose weights are exchange rates in ₹ a month (per plan):
+// rest is one objective whose weights are exchange rates in ₹ a month:
 //   • each 1% of an EAR still short       = ₹1,000  (more than any plan costs, so cost
 //                                                    can never trade an EAR away)
 //   • each 1% of a ★ RDA/AI still short   = ₹300    (★ = planned to the RDA: iron, zinc,
@@ -19,40 +19,35 @@
 //   • each 1 g/day of milk + curd         = ₹10     (owner: dairy must not carry the diet)
 //   • each ₹1 of food                     = ₹1
 //
-// HARD rules (every plan × day):
-//   • kcal and protein inside the phase band; fibre ≤ the phase cap; fat 25–30% of kcal.
-//   • Soya chunks ≤ 50 g a day (plus any per-phase caps in PHASES).
+// HARD rules (every day):
+//   • kcal and protein inside the daily band; fibre ≤ the cap; fat 25–35% of kcal.
+//   • Soya chunks ≤ 50 g a day.
 //   • Upper limits (iron, zinc, calcium, phosphorus, copper, selenium, manganese, vitamin C).
-//   • Variety: no food > 25% of the week's energy; eggs ≤ 21 a week; every item
+//   • Variety: no food > 25% of the week's energy; every item
 //     inside its range; milk + curd ≤ 1,100 g a day (backstop).
-//   • The three plans' kcal and protein on the same day within 5% of each other.
-//   • Items marked `rising` (Meal 1 oats and milk) are never less than in the phase before.
 //   • Monthly cost ≤ CAP (default BUDGET.planningMax) at default prices.
-// A hard dairy cap was tried first: the early phases were infeasible below ~1,100 g/day
-// in the vegetarian plan, because the calories then have to come from atta, rice and
+// A hard dairy cap was tried first: the plan was infeasible below ~1,100 g/day
+// because the calories then have to come from atta, rice and
 // pulses, which break the fibre caps. So dairy is priced instead.
-// Nov 2026: the two-week ramp before Phase 1 was removed. The quantities file was
-// trimmed to Phases 1 and 2 without re-solving; a fresh solve now starts at Phase 1
-// with no earlier phase for `rising` items and default ranges from the Phase 1–2
-// starting amounts only, so it may not reproduce the committed amounts exactly.
+// Nov 2026: with the egg and non-veg plans and Phase 1 removed, there is one plan and
+// one set of targets. A fresh solve may not reproduce the committed amounts exactly.
 //
-// Env: CAP=₹ (cost ceiling), DAIRY_G / DAIRY_SHARE (exploration overrides), TL=seconds per phase (default 300), GAP (default 0.005),
+// Env: CAP=₹ (cost ceiling), DAIRY_G / DAIRY_SHARE (exploration overrides), TL=seconds (default 300), GAP (default 0.005),
 // NOWRITE=1 (don't write the quantities file), OFF=group,... (debugging).
 // Any EAR still missed is reported here and in the app; nothing is hidden.
 import { writeFileSync } from 'node:fs';
 import highsLoader from 'highs';
-import { MEAL_PLAN_DEFINITIONS, DAYS, itemKey, gramsFor, mealsForDay, type Meal, type PlanItem, type MealPlanDefinition, type PlanId } from '../lib/data/meal-plans';
+import { DAYS, itemKey, mealsForDay, type Meal, type PlanItem } from '../lib/data/meal-plans';
 import { SLOTS } from '../lib/data/produce';
 import { FOODS, type FoodId } from '../lib/data/foods';
 import { NUTRIENTS, type NutrientInfo } from '../lib/data/nutrients';
 import type { NutrientKey } from '../lib/data/nutrient-keys';
-import { BUDGET, DAILY, PHASES, PHASE_IDS, ATWATER, PLAN_RULES, phaseIndex, type PhaseId } from '../lib/config';
+import { BUDGET, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, ATWATER, PLAN_RULES } from '../lib/config';
 import { DEFAULT_PRICE_TABLE } from '../lib/data/prices';
 import { PANTRY_MONTHLY } from '../lib/data/nutrition-guide';
 
 const OFF = new Set((process.env.OFF ?? '').split(',').filter(Boolean));
 const MARGIN = 0.004; // stay 0.4% inside the kcal/protein bands so rounding can't push a day out
-const SPREAD = 0.024; // all plans within ±2.4% of a shared centre ⇒ max/min ≤ 1.05
 const UPPER: Partial<Record<NutrientKey, number>> = Object.fromEntries(NUTRIENTS.filter((n) => n.ul).map((n) => [n.key, n.ul!]));
 /** Planned toward. Biotin is left out: 7 foods have no biotin value, so its total is unreliable (shown in the app). */
 export const TARGETS = NUTRIENTS.filter((n) => !n.infoOnly && n.key !== 'biotin');
@@ -78,7 +73,7 @@ const expr = (e: Coefs) => {
 };
 
 const meals = new Map<string, Meal>();
-for (const p of MEAL_PLAN_DEFINITIONS) for (const d of DAYS) for (const m of mealsForDay(p, d)) meals.set(m.id, m);
+for (const d of DAYS) for (const m of mealsForDay(d)) meals.set(m.id, m);
 
 const foodKcal = (f: FoodId) => {
   const n = FOODS[f].per100;
@@ -113,34 +108,31 @@ interface Var {
 function stepOf(it: PlanItem): number {
   if (it.step) return it.step;
   if (it.slot) return SLOTS[it.slot].foods.length > 1 ? 20 : 10;
-  const g = typeof it.g === 'number' ? it.g : Math.max(...it.g);
-  return g < 20 ? 1 : 5;
+  return it.g < 20 ? 1 : 5;
 }
 
 export const isRdaTarget = (t: NutrientInfo) => !!t.rdaTarget;
 /** The RDA-level target: the RDA, or the AI where there is no RDA. */
 const upperTarget = (t: NutrientInfo) => t.rda;
 
-/** Result of one phase: grams per item, and per plan the cost and weekly averages. */
-export interface PhaseResult {
+/** Result of a solve: grams per item, and the cost and weekly averages. */
+export interface SolveResult {
   grams: Map<string, number>;
   status: string;
-  plans: { plan: PlanId; monthlyCost: number; weekly: Partial<Record<NutrientKey, number>> }[];
+  monthlyCost: number;
+  weekly: Partial<Record<NutrientKey, number>>;
 }
 
-async function solvePhase(highs: Awaited<ReturnType<typeof highsLoader>>, ph: PhaseId, cap: number, prev?: Map<string, number>): Promise<PhaseResult> {
-  const P = PHASES[ph];
+async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number): Promise<SolveResult> {
   const vars: Var[] = [];
   const varOf = new Map<string, Var>();
   let i = 0;
   for (const m of meals.values()) {
     for (const it of m.items) {
       const key = itemKey(it);
-      const anchors = PHASE_IDS.map((p) => gramsFor(it.g, p));
-      const [rLo, rHi] = it.range ?? [Math.round(0.6 * Math.min(...anchors)), Math.round(1.4 * Math.max(...anchors))];
+      const [lo, hi] = it.range ?? [Math.round(0.6 * it.g), Math.round(1.4 * it.g)];
       const step = stepOf(it);
-      const lo = it.rising && prev?.has(`${m.id}|${key}`) ? Math.max(rLo, prev.get(`${m.id}|${key}`)!) : rLo;
-      const v: Var = { name: `x${i++}`, meal: m, item: it, key, step, lo, hi: rHi, anchor: anchors[phaseIndex(ph)] };
+      const v: Var = { name: `x${i++}`, meal: m, item: it, key, step, lo, hi, anchor: it.g };
       vars.push(v);
       varOf.set(`${m.id}|${key}`, v);
     }
@@ -153,13 +145,13 @@ async function solvePhase(highs: Awaited<ReturnType<typeof highsLoader>>, ph: Ph
   const adequacy: Coefs = new Map();
   const costObj: Coefs = new Map();
   const tidy: Coefs = new Map();
-  const dairyObj: Coefs = new Map(); // milk + curd grams, all plans and days
-  const weeklyExprs: { plan: PlanId; cost: Coefs; weekly: Partial<Record<NutrientKey, Coefs>> }[] = [];
+  const dairyObj: Coefs = new Map(); // milk + curd grams, all days
+  let weeklyExpr!: { cost: Coefs; weekly: Partial<Record<NutrientKey, Coefs>> };
 
   type DayExpr = { kcal: Coefs; n: Record<NutrientKey, Coefs>; cost: Coefs; grams: Map<FoodId, Coefs> };
-  const dayExpr = (p: MealPlanDefinition, d: (typeof DAYS)[number]): DayExpr => {
+  const dayExpr = (d: (typeof DAYS)[number]): DayExpr => {
     const out: DayExpr = { kcal: new Map(), n: {} as Record<NutrientKey, Coefs>, cost: new Map(), grams: new Map() };
-    for (const m of mealsForDay(p, d)) {
+    for (const m of mealsForDay(d)) {
       for (const it of m.items) {
         const v = varOf.get(`${m.id}|${itemKey(it)}`)!;
         const pg = perGram(it);
@@ -180,81 +172,63 @@ async function solvePhase(highs: Awaited<ReturnType<typeof highsLoader>>, ph: Ph
   const scale = (e: Coefs, f: number) => new Map([...e].map(([v, k]) => [v, k * f]));
 
   {
-    const plansDays = MEAL_PLAN_DEFINITIONS.map((p) => DAYS.map((d) => dayExpr(p, d)));
-    if (!OFF.has('spread'))
-      DAYS.forEach((d, di) => {
-        for (const what of ['kcal', 'protein'] as const) {
-          const centre = `m_${what}_${di}`;
-          free.push(centre);
-          for (const pd of plansDays) {
-            const e = new Map(what === 'kcal' ? pd[di].kcal : pd[di].n.protein);
-            con(new Map([...e, [centre, -(1 + SPREAD)]]), '<=', 0);
-            con(new Map([...e, [centre, -(1 - SPREAD)]]), '>=', 0);
-          }
-        }
-      });
-    MEAL_PLAN_DEFINITIONS.forEach((p, pi) => {
-      const days = plansDays[pi];
-      const weekCost: Coefs = new Map();
-      const weekKcal: Coefs = new Map();
-      const weekFood = new Map<FoodId, Coefs>();
-      const weekly: Partial<Record<NutrientKey, Coefs>> = {};
-      for (const day of days) {
-        if (!OFF.has('kcal')) con(day.kcal, '>=', P.kcal[0] * (1 + MARGIN));
-        if (!OFF.has('kcal')) con(day.kcal, '<=', P.kcal[1] * (1 - MARGIN));
-        if (!OFF.has('protein')) con(day.n.protein, '>=', P.protein[0] * (1 + MARGIN));
-        if (!OFF.has('protein')) con(day.n.protein, '<=', P.protein[1] * (1 - MARGIN));
-        if (!OFF.has('fibre')) con(day.n.fiber, '<=', P.fibreMax - 0.3);
-        // fat within DAILY.fatEnergy of kcal: 9·fat − share·kcal within bounds
-        const fatLo = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[0] + 0.003)));
-        const fatHi = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[1] - 0.003)));
-        if (!OFF.has('fat')) con(fatLo, '>=', 0);
-        if (!OFF.has('fat')) con(fatHi, '<=', 0);
-        // saturated fat < 10% of kcal (Round 5)
-        if (!OFF.has('sfa')) con(sum(scale(day.n.sfa, 9), scale(day.kcal, -(DAILY.satFatEnergyMax - 0.003))), '<=', 0);
-        if (!OFF.has('caps')) for (const [food, capG] of Object.entries(P.caps)) if (day.grams.get(food as FoodId)) con(day.grams.get(food as FoodId)!, '<=', capG!);
-        if (!OFF.has('caps') && day.grams.get('soyaChunks')) con(day.grams.get('soyaChunks')!, '<=', PLAN_RULES.soyaMaxG);
-        if (!OFF.has('ul')) for (const [key, ul] of Object.entries(UPPER)) con(day.n[key as NutrientKey], '<=', ul!);
-        if (!OFF.has('dairy')) {
-          const milkCurd = sum(day.grams.get('milk'), day.grams.get('curd'));
-          if (milkCurd.size && (!process.env.DAIRY_PLAN || process.env.DAIRY_PLAN === p.id)) con(milkCurd, '<=', MILK_CURD_MAX);
-          for (const [v, k] of milkCurd) add(dairyObj, v, k);
-          // Optional (exploration): dairy protein ≤ share × day protein.
-          if (DAIRY_SHARE < 1) {
-            const dairyProt: Coefs = new Map();
-            for (const f of DAIRY) for (const [v, k] of day.grams.get(f) ?? []) add(dairyProt, v, (k * (FOODS[f].per100.protein ?? 0)) / 100);
-            if (dairyProt.size) con(sum(dairyProt, scale(day.n.protein, -DAIRY_SHARE)), '<=', 0);
-          }
-        }
-        for (const [v, k] of day.cost) add(weekCost, v, k);
-        for (const [v, k] of day.kcal) add(weekKcal, v, k);
-        for (const [f, e] of day.grams) for (const [v, k] of e) add(weekFood.get(f) ?? (weekFood.set(f, new Map()), weekFood.get(f)!), v, k * foodKcal(f));
-        for (const t of TARGETS) for (const [v, k] of day.n[t.key]) add((weekly[t.key] ??= new Map()), v, k / 7);
-      }
-      // Variety: no food > 25% of the week's energy.
-      if (!OFF.has('variety')) for (const [, e] of weekFood) con(sum(e, scale(weekKcal, -PLAN_RULES.foodEnergyShareMax)), '<=', 0);
-      const monthly = scale(weekCost, 30 / 7);
-      if (!OFF.has('cost')) con(monthly, '<=', cap - PANTRY_MONTHLY);
-      const eggs = sum(...days.map((d) => d.grams.get('egg')));
-      if (eggs.size && !OFF.has('eggs')) con(eggs, '<=', PLAN_RULES.eggsPerWeek * 50);
-      for (const [v, k] of monthly) add(costObj, v, k);
-      weeklyExprs.push({ plan: p.id, cost: monthly, weekly });
-      // Shortfalls (relative): below the EAR, and below the RDA/AI.
-      for (const t of TARGETS) {
-        const avg = weekly[t.key]!;
-        if (t.ear) {
-          const sv = `se_${t.key}_${p.id}`;
-          con(new Map([...avg, [sv, 1]]), '>=', t.ear);
-          add(adequacy, sv, W_EAR / t.ear);
-        }
-        const top = upperTarget(t);
-        if (top) {
-          const sv = `sr_${t.key}_${p.id}`;
-          con(new Map([...avg, [sv, 1]]), '>=', top);
-          add(adequacy, sv, (isRdaTarget(t) ? W_RDA_STAR : W_RDA) / top);
+    const days = DAYS.map((d) => dayExpr(d));
+    const weekCost: Coefs = new Map();
+    const weekKcal: Coefs = new Map();
+    const weekFood = new Map<FoodId, Coefs>();
+    const weekly: Partial<Record<NutrientKey, Coefs>> = {};
+    for (const day of days) {
+      if (!OFF.has('kcal')) con(day.kcal, '>=', KCAL_RANGE[0] * (1 + MARGIN));
+      if (!OFF.has('kcal')) con(day.kcal, '<=', KCAL_RANGE[1] * (1 - MARGIN));
+      if (!OFF.has('protein')) con(day.n.protein, '>=', PROTEIN_RANGE[0] * (1 + MARGIN));
+      if (!OFF.has('protein')) con(day.n.protein, '<=', PROTEIN_RANGE[1] * (1 - MARGIN));
+      if (!OFF.has('fibre')) con(day.n.fiber, '<=', FIBRE_MAX - 0.3);
+      // fat within DAILY.fatEnergy of kcal: 9·fat − share·kcal within bounds
+      const fatLo = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[0] + 0.003)));
+      const fatHi = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[1] - 0.003)));
+      if (!OFF.has('fat')) con(fatLo, '>=', 0);
+      if (!OFF.has('fat')) con(fatHi, '<=', 0);
+      // saturated fat < 10% of kcal (Round 5)
+      if (!OFF.has('sfa')) con(sum(scale(day.n.sfa, 9), scale(day.kcal, -(DAILY.satFatEnergyMax - 0.003))), '<=', 0);
+      if (!OFF.has('caps') && day.grams.get('soyaChunks')) con(day.grams.get('soyaChunks')!, '<=', PLAN_RULES.soyaMaxG);
+      if (!OFF.has('ul')) for (const [key, ul] of Object.entries(UPPER)) con(day.n[key as NutrientKey], '<=', ul!);
+      if (!OFF.has('dairy')) {
+        const milkCurd = sum(day.grams.get('milk'), day.grams.get('curd'));
+        if (milkCurd.size) con(milkCurd, '<=', MILK_CURD_MAX);
+        for (const [v, k] of milkCurd) add(dairyObj, v, k);
+        // Optional (exploration): dairy protein ≤ share × day protein.
+        if (DAIRY_SHARE < 1) {
+          const dairyProt: Coefs = new Map();
+          for (const f of DAIRY) for (const [v, k] of day.grams.get(f) ?? []) add(dairyProt, v, (k * (FOODS[f].per100.protein ?? 0)) / 100);
+          if (dairyProt.size) con(sum(dairyProt, scale(day.n.protein, -DAIRY_SHARE)), '<=', 0);
         }
       }
-    });
+      for (const [v, k] of day.cost) add(weekCost, v, k);
+      for (const [v, k] of day.kcal) add(weekKcal, v, k);
+      for (const [f, e] of day.grams) for (const [v, k] of e) add(weekFood.get(f) ?? (weekFood.set(f, new Map()), weekFood.get(f)!), v, k * foodKcal(f));
+      for (const t of TARGETS) for (const [v, k] of day.n[t.key]) add((weekly[t.key] ??= new Map()), v, k / 7);
+    }
+    // Variety: no food > 25% of the week's energy.
+    if (!OFF.has('variety')) for (const [, e] of weekFood) con(sum(e, scale(weekKcal, -PLAN_RULES.foodEnergyShareMax)), '<=', 0);
+    const monthly = scale(weekCost, 30 / 7);
+    if (!OFF.has('cost')) con(monthly, '<=', cap - PANTRY_MONTHLY);
+    for (const [v, k] of monthly) add(costObj, v, k);
+    weeklyExpr = { cost: monthly, weekly };
+    // Shortfalls (relative): below the EAR, and below the RDA/AI.
+    for (const t of TARGETS) {
+      const avg = weekly[t.key]!;
+      if (t.ear) {
+        const sv = `se_${t.key}`;
+        con(new Map([...avg, [sv, 1]]), '>=', t.ear);
+        add(adequacy, sv, W_EAR / t.ear);
+      }
+      const top = upperTarget(t);
+      if (top) {
+        const sv = `sr_${t.key}`;
+        con(new Map([...avg, [sv, 1]]), '>=', top);
+        add(adequacy, sv, (isRdaTarget(t) ? W_RDA_STAR : W_RDA) / top);
+      }
+    }
   }
 
   // Tie-breaker: stay near the starting amounts (|grams − anchor| / anchor), tiny weight.
@@ -280,42 +254,30 @@ async function solvePhase(highs: Awaited<ReturnType<typeof highsLoader>>, ph: Ph
   // adequacy run alone.
   const t0 = Date.now();
   const r = highs.solve(lpFor(sum(scale(adequacy, W_ADEQUACY), scale(dairyObj, W_DAIRY), costObj, scale(tidy, 2)), []), opts);
-  if (!ok(r)) throw new Error(`Phase ${ph}, cap ₹${cap}: ${r.Status}`);
+  if (!ok(r)) throw new Error(`cap ₹${cap}: ${r.Status}`);
   const use = r;
-  const days = MEAL_PLAN_DEFINITIONS.length * DAYS.length;
   const value = (name: string) => (use.Columns as Record<string, { Primal: number }>)[name]?.Primal ?? 0;
   const grams = new Map<string, number>();
   for (const v of vars) grams.set(`${v.meal.id}|${v.key}`, Math.round(value(v.name)) * v.step);
   const evalE = (e: Coefs) => [...e].reduce((t, [v, k]) => t + k * Math.round(value(v)), 0);
-  const plans = weeklyExprs.map((w) => ({
-    plan: w.plan,
-    monthlyCost: evalE(w.cost) + PANTRY_MONTHLY,
-    weekly: Object.fromEntries(Object.entries(w.weekly).map(([k, e]) => [k, evalE(e!)])) as Partial<Record<NutrientKey, number>>,
-  }));
-  const total = plans.reduce((t, p) => t + p.monthlyCost, 0);
+  const monthlyCost = evalE(weeklyExpr.cost) + PANTRY_MONTHLY;
+  const weekly = Object.fromEntries(Object.entries(weeklyExpr.weekly).map(([k, e]) => [k, evalE(e!)])) as Partial<Record<NutrientKey, number>>;
   console.log(
-    `Phase ${ph}: ${r.Status} in ${((Date.now() - t0) / 1000).toFixed(0)} s; shortfall score ${evalE(adequacy).toFixed(1)}, milk + curd ${Math.round(evalE(dairyObj) / days)} g/day, average ₹${Math.round(total / plans.length)}/month`,
+    `${r.Status} in ${((Date.now() - t0) / 1000).toFixed(0)} s; shortfall score ${evalE(adequacy).toFixed(1)}, milk + curd ${Math.round(evalE(dairyObj) / DAYS.length)} g/day, ₹${Math.round(monthlyCost)}/month`,
   );
-  return { grams, status: r.Status, plans };
+  return { grams, status: r.Status, monthlyCost, weekly };
 }
 
-export async function solveAll(cap: number): Promise<{ results: Record<PhaseId, PhaseResult>; quantities: Record<string, Record<string, number[]>> }> {
+export async function solveAll(cap: number): Promise<{ result: SolveResult; quantities: Record<string, Record<string, number>> }> {
   const highs = await highsLoader();
-  const quantities: Record<string, Record<string, number[]>> = {};
-  const results = {} as Record<PhaseId, PhaseResult>;
-  const only = process.env.PHASE ? [Number(process.env.PHASE) as PhaseId] : PHASE_IDS;
-  for (const ph of only) {
-    const r = await solvePhase(highs, ph, cap, ph === 2 ? results[1]?.grams : undefined);
-    results[ph] = r;
-    for (const [k, g] of r.grams) {
-      const [mealId, key] = k.split('|');
-      const q = ((quantities[mealId] ??= {})[key] ??= [0, 0]);
-      q[phaseIndex(ph)] = g;
-    }
+  const result = await solve(highs, cap);
+  const quantities: Record<string, Record<string, number>> = {};
+  for (const [k, g] of result.grams) {
+    const [mealId, key] = k.split('|');
+    (quantities[mealId] ??= {})[key] = g;
   }
-  return { results, quantities };
+  return { result, quantities };
 }
-
 /** Weekly-average shortfalls below the EAR and the RDA/AI for one solved plan. */
 export function shortfalls(weekly: Partial<Record<NutrientKey, number>>) {
   return TARGETS.map((t) => ({
@@ -332,20 +294,17 @@ export function shortfalls(weekly: Partial<Record<NutrientKey, number>>) {
 async function main() {
   const cap = Number(process.env.CAP ?? BUDGET.planningMax);
   console.log(`Cost ceiling ₹${cap}/month at default prices.`);
-  const { results, quantities } = await solveAll(cap);
-  for (const ph of PHASE_IDS.filter((x) => results[x]))
-    for (const p of results[ph].plans) {
-      const s = shortfalls(p.weekly);
-      const ear = s.filter((x) => x.belowEar).map((x) => x.label);
-      const top = s.filter((x) => x.belowTop && !x.belowEar).map((x) => x.label);
-      console.log(`  P${ph} ${p.plan.padEnd(10)} ₹${Math.round(p.monthlyCost)}  below EAR: ${ear.join(', ') || '—'} · below RDA/AI: ${top.join(', ') || '—'}`);
-    }
-  if (process.env.NOWRITE || process.env.PHASE) return;
+  const { result, quantities } = await solveAll(cap);
+  const s = shortfalls(result.weekly);
+  const ear = s.filter((x) => x.belowEar).map((x) => x.label);
+  const top = s.filter((x) => x.belowTop && !x.belowEar).map((x) => x.label);
+  console.log(`  ₹${Math.round(result.monthlyCost)}  below EAR: ${ear.join(', ') || '—'} · below RDA/AI: ${top.join(', ') || '—'}`);
+  if (process.env.NOWRITE) return;
   const header = `// GENERATED by scripts/solve-plans.ts — do not edit by hand. Run \`npm run solve\`.
-// Grams per meal item: [phase 1, phase 2].
+// Grams per meal item.
 // Cost ceiling at solve time: ₹${cap}/month at default prices.
 `;
-  writeFileSync('lib/data/plan-quantities.generated.ts', `${header}export const QUANTITIES: Record<string, Record<string, number[]>> = ${JSON.stringify(quantities, null, 2)};\n`);
+  writeFileSync('lib/data/plan-quantities.generated.ts', `${header}export const QUANTITIES: Record<string, Record<string, number>> = ${JSON.stringify(quantities, null, 2)};\n`);
   console.log(`Wrote lib/data/plan-quantities.generated.ts (${Object.keys(quantities).length} meals).`);
 }
 

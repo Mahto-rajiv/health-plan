@@ -1,19 +1,19 @@
-// Summary of every plan × phase at default prices. Run: npm run plans:report
+// Summary of the plan at default prices. Run: npm run plans:report
 // Writes docs/plan-report.md (pasted into PROGRESS.md) and prints the same.
 import { writeFileSync } from 'node:fs';
-import { allDefaultPlans } from '../lib/meal-plans';
+import { computePlan } from '../lib/meal-plans';
 import { auditPlan, fatLimits, fmtAmount } from '../lib/nutrient-audit';
-import { PHASES, PHASE_IDS } from '../lib/config';
+import { KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX } from '../lib/config';
 import { FOODS } from '../lib/data/foods';
 
-const plans = allDefaultPlans();
+const plans = [computePlan()];
 const lines: string[] = [
   '# Plan report',
   '',
   `Generated ${new Date().toISOString().slice(0, 10)} by \`npm run plans:report\` at default prices. Per day: range across the 7 days; nutrients are weekly averages.`,
   '',
-  '| Phase | Plan | kcal | Protein g | Fibre g | Fat % | Sat fat % (avg, max day) | Milk+curd g/day | Dairy % of protein | Morning min (weekdays) | ₹/month | Below EAR (weekly avg) | ★ below RDA/AI |',
-  '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  '| kcal | Protein g | Fibre g | Fat % | Sat fat % (avg, max day) | Milk+curd g/day | Dairy % of protein | Morning min (weekdays) | ₹/month | Below EAR (weekly avg) | ★ below RDA/AI |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|',
 ];
 for (const p of plans) {
   const r = (k: 'kcal' | 'protein' | 'fiber') => `${Math.round(p.ranges[k][0])}–${Math.round(p.ranges[k][1])}`;
@@ -34,9 +34,9 @@ for (const p of plans) {
         if (it.food === 'milk' || it.food === 'curd' || it.food === 'paneer') dairyProtein += g;
       }
   lines.push(
-    `| ${p.phase} | ${p.def.shortName} | ${r('kcal')} | ${r('protein')} | ${r('fiber')} | ${Math.round(Math.min(...fat))}–${Math.round(Math.max(...fat))} | ${fatLimits(p).satPct.toFixed(1)}, ${fatLimits(p).satPctMaxDay.toFixed(1)} | ${Math.round(p.dairyPerDay)} | ${Math.round((dairyProtein / protein) * 100)} | ${Math.max(...morning)} | ${Math.round(p.monthlyCost).toLocaleString('en-IN')} | ${below.join('; ') || '—'} | ${star.join('; ') || '—'} |`,
+    `| ${r('kcal')} | ${r('protein')} | ${r('fiber')} | ${Math.round(Math.min(...fat))}–${Math.round(Math.max(...fat))} | ${fatLimits(p).satPct.toFixed(1)}, ${fatLimits(p).satPctMaxDay.toFixed(1)} | ${Math.round(p.dairyPerDay)} | ${Math.round((dairyProtein / protein) * 100)} | ${Math.max(...morning)} | ${Math.round(p.monthlyCost).toLocaleString('en-IN')} | ${below.join('; ') || '—'} | ${star.join('; ') || '—'} |`,
   );
 }
-lines.push('', `Phase bands: ${PHASE_IDS.map((ph) => `${ph}: ${PHASES[ph].kcal.join('–')} kcal, ${PHASES[ph].protein.map(Math.round).join('–')} g protein, fibre ≤ ${PHASES[ph].fibreMax} g`).join(' · ')}.`, '');
+lines.push('', `Daily targets: ${KCAL_RANGE.join('–')} kcal, ${PROTEIN_RANGE.join('–')} g protein, fibre ≤ ${FIBRE_MAX} g.`, '');
 writeFileSync('docs/plan-report.md', lines.join('\n'));
 console.log(lines.join('\n'));

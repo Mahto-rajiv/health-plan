@@ -96,22 +96,6 @@ export const COOKING_TUTORIALS = {
   chole: [
     { title: 'Punjabi Chole Masala', url: 'https://www.indianhealthyrecipes.com/chole/', source: "Swasthi's Recipes", kind: 'article' },
   ],
-  boiledEggs: [
-    { title: 'How to Perfectly Boil Eggs', url: 'https://www.sanjeevkapoor.com/Recipe/How-to-Perfectly-Boil-Eggs-.html', source: 'Sanjeev Kapoor', kind: 'article' },
-  ],
-  eggBhurji: [
-    { title: 'Egg Bhurji', url: 'https://www.cookwithmanali.com/egg-bhurji/', source: 'Cook With Manali', kind: 'article' },
-  ],
-  chickenCurry: [
-    { title: 'Chicken Curry', url: 'https://www.indianhealthyrecipes.com/chicken-curry/', source: "Swasthi's Recipes", kind: 'article' },
-  ],
-  grilledChicken: [
-    { title: 'Tandoori Chicken (oven / pan)', url: 'https://www.indianhealthyrecipes.com/tandoori-chicken-recipe/', source: "Swasthi's Recipes", kind: 'article' },
-  ],
-  fishCurry: [
-    { title: 'Bengali Fish Curry (rohu)', url: 'https://www.sanjeevkapoor.com/Recipe/Bengali-Fish-Curry.html', source: 'Sanjeev Kapoor', kind: 'article' },
-    { title: 'Bihari-Style Fish Curry', url: 'https://ranveerbrar.com/recipes/bihari-style-fish-curry/', source: 'Ranveer Brar', kind: 'article' },
-  ],
   soyaChunks: [
     { title: 'Soya Chunks Curry', url: 'https://www.indianhealthyrecipes.com/soya-chunks-curry-meal-maker-curry/', source: "Swasthi's Recipes", kind: 'article' },
     { title: 'Soya Chunks Pulao', url: 'https://hebbarskitchen.com/soya-chunks-pulao-recipe-protein-rich/', source: "Hebbar's Kitchen", kind: 'article' },

@@ -6,56 +6,36 @@ import { Callout } from '@/components/ui/Callout';
 import { ButtonLink } from '@/components/ui/Button';
 import { References } from '@/components/References';
 import { ENERGY_MATH, ENERGY_NOTE, GAIN_RULES, GUT, HYDRATION, SUPPLEMENTS, TARGETS, TRAINING_DAY } from '@/lib/data/nutrition-guide';
-import { MEAL_PLAN_DEFINITIONS, MEAL_SLOTS, PRE_WORKOUT, fillSlots, itemKey, solvedGrams, type Meal, type MealSlot, type PlanItem } from '@/lib/data/meal-plans';
-import type { PhaseId } from '@/lib/config';
-import { FOODS } from '@/lib/data/foods';
-import { DAILY, PHASES, PHASE_IDS } from '@/lib/config';
+import { MEAL_SLOTS, type MealSlot } from '@/lib/data/meal-plans';
+import { DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX } from '@/lib/config';
 
 export const metadata: Metadata = { title: 'Nutrition' };
 
-const SLOT_NAME = { fruit1: 'Papaya', fruit3: 'Banana', sabzi: 'Vegetables', salad: 'Salad', greens: 'Greens', seeds: 'Seed jar' } as const;
-
-/** Grams of an item in a phase. */
-const rampCell = (m: Meal, it: PlanItem, p: PhaseId): string => String(solvedGrams(m, it, p));
-
 export default function NutritionPage() {
-  // Meals 1 and 3 are fixed, so the gut ramp can be shown as exact quantities per phase.
-  const fixedMeals: Meal[] = [...new Map(MEAL_PLAN_DEFINITIONS.flatMap((p) => [PRE_WORKOUT, p.meal1, p.weekdayMeal3]).map((m) => [m.id, m])).values()];
   return (
     <>
       <PageHeader
         icon={Salad}
         tone="nutri"
         title="Nutrition"
-        description="Your daily targets by phase, and how to adjust them."
+        description="Your daily targets, and how to adjust them."
         actions={<ButtonLink href="/meal-plans" variant="secondary" className="border-transparent">Open meal plans</ButtonLink>}
       />
 
-      <div className="space-y-5">
-        <section aria-labelledby="phases" className="space-y-3">
-          <h2 id="phases" className="sr-only">Phases</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {PHASE_IDS.map((id) => {
-              const p = PHASES[id];
-              return (
-                <Card key={id} as="div" className="p-4">
-                  <div className="text-xs font-medium text-muted">
-                    {p.name} · weeks {p.weeks[0]}
-                    {p.weeks[1] ? `–${p.weeks[1]}` : '+'}
-                  </div>
-                  <div className="font-display tabular mt-1 text-3xl font-extrabold tracking-tight text-ink">
-                    {p.kcal[0].toLocaleString('en-IN')}–{p.kcal[1].toLocaleString('en-IN')}
-                    <span className="ml-1 text-sm font-normal text-muted">kcal</span>
-                  </div>
-                  <div className="tabular mt-1 text-sm text-ink-2">
-                    Protein {Math.round(p.protein[0])}–{Math.round(p.protein[1])} g · fibre ≤ {p.fibreMax} g
-                    {p.caps.soyaChunks ? ` · soya ≤ ${p.caps.soyaChunks} g, sattu ≤ ${p.caps.sattu} g` : ''}
-                  </div>
-                  <p className="mt-2 text-xs text-muted">{p.goal}</p>
-                </Card>
-              );
-            })}
-          </div>
+      <div className="stagger space-y-5">
+        <section aria-labelledby="targets" className="space-y-3">
+          <h2 id="targets" className="sr-only">Daily targets</h2>
+          <Card as="div" className="bg-linear-to-br from-surface to-accent-soft/50 p-4 sm:p-5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted">Daily targets</div>
+            <div className="font-display tabular mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+              {KCAL_RANGE[0].toLocaleString('en-IN')}–{KCAL_RANGE[1].toLocaleString('en-IN')}
+              <span className="ml-1 text-sm font-normal text-muted">kcal</span>
+            </div>
+            <div className="tabular mt-1 text-sm text-ink-2">
+              Protein {Math.round(PROTEIN_RANGE[0])}–{Math.round(PROTEIN_RANGE[1])} g · fibre ≤ {FIBRE_MAX} g
+            </div>
+            <p className="mt-2 text-xs text-muted">Slow gain of {DAILY.gainPerMonth[0]}–{DAILY.gainPerMonth[1]} kg a month.</p>
+          </Card>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             {TARGETS.map((t) => (
               <Card key={t.key} as="div" className="p-3">
@@ -65,8 +45,8 @@ export default function NutritionPage() {
             ))}
           </div>
           <Callout tone="info">
-            Fat {DAILY.fatEnergy[0] * 100}–{DAILY.fatEnergy[1] * 100}% of energy, fluids {DAILY.fluidsL[0]}–{DAILY.fluidsL[1]} L, salt ~{DAILY.saltG} g (iodised) in
-            every phase. These are ranges, not exact figures: food labels, portions and your metabolism all vary by 10% or more.
+            Fat {DAILY.fatEnergy[0] * 100}–{DAILY.fatEnergy[1] * 100}% of energy, fluids {DAILY.fluidsL[0]}–{DAILY.fluidsL[1]} L, salt ~{DAILY.saltG} g (iodised) every day.
+            These are ranges, not exact figures: food labels, portions and your metabolism all vary by 10% or more.
           </Callout>
         </section>
 
@@ -187,48 +167,12 @@ export default function NutritionPage() {
             <CardHeader title="Digestive comfort" icon={<Sprout size={18} />} description={GUT.intro} />
             <ul className="grid gap-3 sm:grid-cols-2">
               {GUT.steps.map((s) => (
-                <li key={s.title} className="rounded-xl bg-surface-2 p-3 text-sm">
+                <li key={s.title} className="rounded-xl bg-surface-2 p-3 text-sm ring-1 ring-line/60">
                   <div className="font-medium text-ink">{s.title}</div>
                   <p className="mt-1 text-ink-2">{s.body}</p>
                 </li>
               ))}
             </ul>
-            <div className="mt-4 overflow-x-auto">
-              <table className="tabular w-full min-w-[22rem] text-left text-sm">
-                <caption className="mb-1 text-left text-xs font-medium text-ink">The ramp for Meals 1 and 3 (grams per day)</caption>
-                <thead>
-                  <tr className="border-b border-line text-xs text-muted">
-                    <th scope="col" className="py-1.5 pr-2 font-medium">Food</th>
-                    {PHASE_IDS.map((p) => (
-                      <th key={p} scope="col" className="px-2 py-1.5 text-right font-medium">
-                        Phase {p}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                {fixedMeals.map((m) => (
-                  <tbody key={m.id} className="divide-y divide-line">
-                    <tr>
-                      <th colSpan={1 + PHASE_IDS.length} scope="rowgroup" className="pt-3 pb-1 text-left text-xs font-semibold text-ink-2">
-                        {m.id.startsWith('m1') ? 'Meal 1' : 'Meal 3'}: {fillSlots(m.title)}
-                      </th>
-                    </tr>
-                    {m.items
-                      .filter((it) => PHASE_IDS.some((p) => solvedGrams(m, it, p) > 0))
-                      .map((it) => (
-                        <tr key={itemKey(it)}>
-                          <th scope="row" className="py-1 pr-2 font-normal text-ink-2">{it.slot ? SLOT_NAME[it.slot] : FOODS[it.food!].name}</th>
-                          {PHASE_IDS.map((p) => (
-                            <td key={p} className="px-2 py-1 text-right">
-                              {rampCell(m, it, p)}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                  </tbody>
-                ))}
-              </table>
-            </div>
             <p className="mt-3 text-xs text-muted">{GUT.curdNote}</p>
             <Callout tone="caution" className="mt-4" title="Stop changing the diet if you notice any of these: they are not a diet problem">
               <ul className="mt-1 list-disc space-y-0.5 pl-4">

@@ -2,9 +2,9 @@ import type { RefId } from './references';
 import { BUDGET } from '../config';
 
 // ─── Daily targets ────────────────────────────────────────────────────────────
-// Energy: the phase targets are estimates. Four lifting sessions a week add
+// Energy: the daily targets are estimates. Four lifting sessions a week add
 // roughly 100–200 kcal a day on average. The weekly weigh-in shows whether a
-// target is right. Phase targets live in lib/config.ts.
+// target is right. The targets live in lib/config.ts.
 
 export interface Target {
   key: 'protein' | 'carbs' | 'fat' | 'fiber' | 'water' | 'salt';
@@ -19,7 +19,7 @@ export const TARGETS: Target[] = [
     key: 'protein',
     label: 'Protein',
     value: '~90 → ~105 → 110–125 g',
-    basis: `Rises with the phases from ~1.4 to 1.7–1.9 g/kg. Benefits for muscle gain level off around 1.6 g/kg (upper confidence limit 2.2 g/kg), so Phase 2 sits in the useful range without going beyond it. The plans spread it over 4 meals of about 12–49 g (Meal 3, the evening office meal, is the smallest at 12–20 g; the pre-workout banana adds ~1 g). Well-planned vegetarian protein builds muscle as well as omnivorous protein at this intake.`,
+    basis: `About 1.7–1.9 g/kg. Benefits for muscle gain level off around 1.6 g/kg (upper confidence limit 2.2 g/kg), so this sits in the useful range without going beyond it. The plan spreads it over 4 meals of about 12–49 g (Meal 3, the evening office meal, is the smallest at 12–20 g; the pre-workout banana adds ~1 g). Well-planned vegetarian protein builds muscle as well as omnivorous protein at this intake.`,
     refs: ['morton', 'schoenfeldAragon', 'heviaLarrain', 'devries'],
   },
   {
@@ -40,7 +40,7 @@ export const TARGETS: Target[] = [
     key: 'fiber',
     label: 'Fibre',
     value: '≤ 35 → ≤ 45 → ≤ 50 g',
-    basis: 'Capped per phase so your gut can adjust: your intake has been low, and a sudden jump in fibre is a common cause of gas and bloating. Phase 2 still gives ~40–50 g, above the WHO minimum of 25 g.',
+    basis: 'Capped so your gut can adjust: your intake has been low, and a sudden jump in fibre is a common cause of gas and bloating. The plan still gives ~40–50 g, above the WHO minimum of 25 g.',
     refs: ['whoFats', 'icmr2020', 'niddkGas'],
   },
   {
@@ -64,8 +64,7 @@ export const ENERGY_NOTE =
   'Calories are calculated from the macros: 4 kcal per g of protein and of available carbohydrate, 9 per g of fat, and 2 per g of fibre (the FAO factor for fibre in mixed diets). Meal and day totals therefore always add up. Food-table values differ by a few percent for some foods; real food varies more than that.';
 
 export const ENERGY_MATH = [
-  { label: 'Phase 1 · weeks 1–4', value: '≈ 2,400 kcal' },
-  { label: 'Phase 2 · week 5 on (slow gain)', value: '2,550–2,700 kcal' },
+  { label: 'Daily target (slow gain)', value: '2,550–2,700 kcal' },
 ];
 
 // ─── Weight-gain rules (static; the app stores no weights) ───────────────────
@@ -79,7 +78,7 @@ export const GAIN_RULES = {
   weigh: 'Weigh yourself once a week: same day, in the morning, after the toilet and before food or water. A single reading can swing by 0.5–1.5 kg, so look at the direction over 2–3 weeks.',
   decisions: [
     { when: 'Still losing weight after 2 weeks although you ate the plan', then: 'Add about 200 kcal a day: 55 g raw rice more at dinner (≈ 195 kcal), cooked and drained as usual.' },
-    { when: 'Phase 2: the scale has not gone up after 4 weeks, and you ate the plan most days', then: 'Add ~150 kcal (e.g. +1 roti), then wait another 4 weeks.' },
+    { when: 'The scale has not gone up after 4 weeks, and you ate the plan most days', then: 'Add ~150 kcal (e.g. +1 roti), then wait another 4 weeks.' },
     { when: 'Gaining more than about 1 kg a month after the first month', then: 'Slow down: remove ~150 kcal (one roti or a third of the dinner rice).' },
     { when: 'Poor sleep, illness or a heavy work stretch', then: 'Maintain instead of gaining until life settles.' },
   ],
@@ -95,7 +94,7 @@ export const SUPPLEMENTS: { name: string; body: string; refs: RefId[] }[] = [
   },
   {
     name: 'Whey or soy protein powder (not needed)',
-    body: 'All three plans reach the phase protein targets from food, and ICMR advises against routine protein powders. A 2024 Indian study found many popular protein powders short of their labelled protein. The food equivalent of 1 scoop (~25 g protein) is 100 g paneer, or 300 ml milk + 20 g soya chunks, at a fraction of the cost.',
+    body: 'The plan reaches the protein target from food, and ICMR advises against routine protein powders. A 2024 Indian study found many popular protein powders short of their labelled protein. The food equivalent of 1 scoop (~25 g protein) is 100 g paneer, or 300 ml milk + 20 g soya chunks, at a fraction of the cost.',
     refs: ['morton', 'icmr2024', 'philips2024'],
   },
 ];
@@ -132,14 +131,14 @@ export const HYDRATION = [
 export const GUT = {
   intro: 'The plan doesn’t cut out nutritious foods. Instead it changes how they are prepared and how quickly fibre increases.',
   steps: [
-    { title: 'Ramp up with the phases', body: 'Fibre is capped at 45 g a day in weeks 1–4 and 50 g from week 5. The table below shows how Meals 1 and 3 grow. Gas usually settles as your gut adapts.' },
+    { title: 'Fibre is capped', body: 'Fibre is capped at 50 g a day so your gut can adjust: a sudden jump is a common cause of gas and bloating. Gas usually settles as your gut adapts.' },
     { title: 'Soak, discard, pressure-cook', body: 'Soak chana, rajma and whole moong 8–16 h, throw away the soaking water and pressure-cook until very soft. Soaking and cooking reduce the gas-forming sugars (oligosaccharides).' },
     { title: 'Meal size', body: 'Four moderate meals are easier than two large ones. Eat lunch and dinner slowly; finish dinner 2–3 hours before bed.' },
     { title: 'Fluids with fibre', body: 'Fibre needs water. Spread 2.5–3.5 L across the day rather than drinking a lot at once with meals.' },
     { title: 'Spices that help many people', body: 'Jeera, hing, ginger and ajwain in dal tadkas are traditional and harmless. Evidence for them is limited — keep them if they help you.' },
     { title: 'Keep a short symptom note', body: 'If one food reliably causes problems after proper soaking and cooking, swap it using the substitution list rather than dropping a whole food group.' },
   ],
-  curdNote: 'Curd and chaas are in the plans because they are cheap, high in protein and calcium, and well tolerated by you — not because of strong evidence that they improve digestion.',
+  curdNote: 'Curd and chaas are in the plan because they are cheap, high in protein and calcium, and well tolerated by you — not because of strong evidence that they improve digestion.',
   redFlags: [
     'Unintended weight loss',
     'Blood in stool or black stools, or vomiting blood',
@@ -157,10 +156,9 @@ export const FOOD_SAFETY = {
   coldLunch: 'Cold-lunch rule: freeze a water bottle overnight and use an ice pack too (two cold sources); pack the box between them in the insulated bag; into the office fridge on arrival; eat it the same day.',
   office: [
     'Use two cold sources, as USDA advises: a water bottle frozen overnight and an ice pack, with the lunch box and Meal 3 between them in the insulated bag. Tests of insulated bags show that one cold source often does not keep food cold for 2 hours.',
-    'Cooked fillings (paneer, tofu, potato, soya, chicken, egg) are safest made the night before and chilled in the fridge. Morning-made parathas and rolls: cool them fully on a plate (~15 minutes) before boxing; hot food sealed in a box stays warm for hours.',
-    'On arrival (~2 h after leaving home), move both boxes to the office fridge. Perishable food should be out of the fridge for no more than 2 hours in total, or 1 hour above ~32 °C; on hot days the commute uses all of that. Without fridge space, eat the paneer, curd, egg and chicken meals by ~12:30 PM.',
+    'Cooked fillings (paneer, tofu, potato, soya) are safest made the night before and chilled in the fridge. Morning-made parathas and rolls: cool them fully on a plate (~15 minutes) before boxing; hot food sealed in a box stays warm for hours.',
+    'On arrival (~2 h after leaving home), move both boxes to the office fridge. Perishable food should be out of the fridge for no more than 2 hours in total, or 1 hour above ~32 °C; on hot days the commute uses all of that. Without fridge space, eat the paneer and curd meals by ~12:30 PM.',
     'No rice, dal or gravy in the office lunch: it is eaten cold with no reheating, and cooked rice is the riskiest leftover (Bacillus cereus spores survive cooking).',
-    'Cooked chicken and egg fillings are made the night before or that morning and never kept longer than one day.',
     'Leftover dinner at home: refrigerate within 2 hours (1 hour on hot days) and eat it the next day, reheated until steaming.',
   ],
   buying: [
@@ -170,11 +168,10 @@ export const FOOD_SAFETY = {
     'Milk for home-set curd: packaged pasteurised milk can be used as it is; boil loose milk first and cool it to lukewarm before adding the starter.',
     'Rajma and other dry beans must be soaked and then boiled or pressure-cooked until completely soft. Raw or undercooked kidney beans contain a toxin that causes vomiting.',
     'Wash fruit and salad vegetables under running water before cutting them, and cut salad fresh rather than days ahead.',
-    'Cooking oil: rice-bran oil every day (it has about twice the vitamin E of groundnut oil, which is the alternative), and mustard oil only now and then for flavour (about a teaspoon a week). Most Indian mustard oil is 40–50% erucic acid; at the plans’ ~30 g of oil a day it would be far above the EFSA safe intake, which is based on heart effects in animals. Harm in people has not been shown, but there is no reason to take the risk daily.',
-    'Rice: for plain rice, cook it in plenty of water (about 6 cups per cup of rice) and drain it like pasta. That removes about 40% of the arsenic rice picks up from soil and water. Pulao and khichdi can’t be drained, which is one reason the plans keep rice to about one portion a day and alternate it with roti and daliya.',
-    'Chicken and fish: don’t blacken them. Charring meat on high heat forms compounds (HCAs and PAHs) linked to cancer in lab studies. Marinate, turn often and cut off burnt bits. Paneer and soya don’t form HCAs in meaningful amounts.',
+    'Cooking oil: rice-bran oil every day (it has about twice the vitamin E of groundnut oil, which is the alternative), and mustard oil only now and then for flavour (about a teaspoon a week). Most Indian mustard oil is 40–50% erucic acid; at the plan’s ~30 g of oil a day it would be far above the EFSA safe intake, which is based on heart effects in animals. Harm in people has not been shown, but there is no reason to take the risk daily.',
+    'Rice: for plain rice, cook it in plenty of water (about 6 cups per cup of rice) and drain it like pasta. That removes about 40% of the arsenic rice picks up from soil and water. Pulao and khichdi can’t be drained, which is one reason the plan keeps rice to about one portion a day and alternate it with roti and daliya.',
   ],
-  refs: ['purdueBagLunch', 'fssRice', 'fsisLeftovers', 'whoMycotoxins', 'efsaErucic', 'gill2021', 'gray2016', 'nciCookedMeat', 'whoSalt'] as RefId[],
+  refs: ['purdueBagLunch', 'fssRice', 'fsisLeftovers', 'whoMycotoxins', 'efsaErucic', 'gill2021', 'gray2016', 'whoSalt'] as RefId[],
 };
 
 // ─── Budget ───────────────────────────────────────────────────────────────────
@@ -186,5 +183,5 @@ export const BUDGET_NOTES = [
   'Costs include every food in the plan plus ~₹300/month for spices, salt, tea, herbs and other basics. Cooking gas and supplements are not included.',
   'Produce is costed as bought, so peel, seeds, pods and trimmings are paid for (e.g. 38% of a papaya, 36% of a banana, 62% of peas in the pod). The shares are USDA SR28 “refuse” values.',
   'Cost rule: when two foods are equivalent in nutrition and taste, the plan uses the cheaper one unless it has a safety or digestive downside. That is why it uses soya, dals and home-set curd, but sealed branded paneer and ghee rather than loose ones.',
-  `The budget is a ceiling of ₹${BUDGET.max.toLocaleString('en-IN')} a month with no lower target (Round 2), so the plans are built for nutrition first. The cost rises with the phases because you eat more. Fruit and vegetable prices added in Nov 2026 are rough estimates.`,
+  `The budget is a ceiling of ₹${BUDGET.max.toLocaleString('en-IN')} a month with no lower target (Round 2), so the plan is built for nutrition first. Fruit and vegetable prices added in Nov 2026 are rough estimates.`,
 ];

@@ -18,7 +18,7 @@ export function WorkoutView() {
 
   return (
     <div className="space-y-6">
-      <Card className="grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_11rem] lg:grid-cols-[minmax(0,1fr)_13rem]">
+      <Card className="rise grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_11rem] lg:grid-cols-[minmax(0,1fr)_13rem]">
         <div className="min-w-0">
           <h2 className="text-base font-bold text-ink sm:text-[17px]">Muscle group</h2>
           <div role="radiogroup" aria-label="Muscle group" className="mt-3 grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 md:grid-cols-4">
@@ -33,8 +33,8 @@ export function WorkoutView() {
                   aria-checked={active}
                   onClick={() => setGroup(g.id)}
                   className={cn(
-                    'flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold ring-1 transition-all duration-200',
-                    active ? 'bg-solid text-on-solid shadow-[var(--shadow-lift)] ring-transparent' : 'bg-surface-2 text-ink-2 ring-line hover:-translate-y-px hover:text-ink hover:ring-line-strong',
+                    't-ui press flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold ring-1',
+                    active ? 'bg-solid text-on-solid shadow-[var(--shadow-lift)] ring-transparent' : 'bg-surface-2 text-ink-2 ring-line hover:text-ink hover:ring-line-strong',
                   )}
                 >
                   {g.label}
@@ -43,12 +43,12 @@ export function WorkoutView() {
               );
             })}
           </div>
-          <p className="mt-3 text-sm text-muted">{info.blurb}</p>
+          <p key={group} className="fade-in mt-3 text-sm text-muted">{info.blurb}</p>
         </div>
         <BodyMap active={group} onPick={setGroup} className="mx-auto hidden w-full max-w-52 sm:block" />
       </Card>
 
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div key={group} className="stagger grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {list.map((ex) => (
           <ExerciseCard key={ex.id} ex={ex} />
         ))}

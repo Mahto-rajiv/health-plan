@@ -1,9 +1,8 @@
 import { FOODS, type FoodId, type GroceryCategory, type Nutrients } from './data/foods';
-import { MEAL_PLAN_DEFINITIONS, buildWeek, type PlanId, type PlannedDay, type PlannedMeal, type MealPlanDefinition } from './data/meal-plans';
+import { MEAL_PLAN, buildWeek, type PlannedDay, type PlannedMeal, type MealPlanDefinition } from './data/meal-plans';
 import type { NutrientKey } from './data/nutrient-keys';
 import { DEFAULT_PRICE_TABLE, type PriceTable } from './data/prices';
 import { FOOD_SAFETY, PANTRY_MONTHLY } from './data/nutrition-guide';
-import { PHASE_IDS, type PhaseId } from './config';
 import { boughtGrams, itemCost, itemsCost, itemsNutrients, missingNutrients, sumNutrients } from './nutrition';
 
 // Everything here is computed from the plan definitions and a price table, so
@@ -33,7 +32,6 @@ export interface GroceryLine {
 
 export interface ComputedPlan {
   def: MealPlanDefinition;
-  phase: PhaseId;
   days: ComputedDay[];
   weeklyAverage: Nutrients;
   /** Nutrients for which some food in the week has no value in its source table (so the total may be low). */
@@ -46,7 +44,6 @@ export interface ComputedPlan {
   /** ₹ per 10 g of protein across the whole plan (food only, pantry excluded). */
   costPer10gProtein: number;
   grocery: { category: GroceryCategory; lines: GroceryLine[] }[];
-  eggsPerWeek: number;
 }
 
 const CATEGORY_ORDER: GroceryCategory[] = [
@@ -56,14 +53,13 @@ const CATEGORY_ORDER: GroceryCategory[] = [
   'Vegetables',
   'Fruit',
   'Nuts & seeds',
-  'Eggs, meat & fish',
   'Fats & oils',
 ];
 
 // Fresh foods: never suggest that one pack "lasts weeks".
 const DRY_FRUIT = new Set<FoodId>(['dates', 'raisins']);
 const isPerishable = (food: FoodId) =>
-  ['milk', 'curd', 'paneer', 'tofu', 'chicken', 'fish'].includes(food) ||
+  ['milk', 'curd', 'paneer', 'tofu'].includes(food) ||
   ((FOODS[food].category === 'Fruit' || FOODS[food].category === 'Vegetables') && !DRY_FRUIT.has(food));
 
 /** How many shop units a week needs, or how long one unit lasts — for low-waste buying. */
@@ -83,7 +79,6 @@ function packHint(food: FoodId, weeklyGrams: number): string {
 
 function formatAmount(food: FoodId, grams: number): string {
   if (food === 'banana') return `${Math.round((grams / FOODS.banana.buyUnit.grams) * 12)} bananas`;
-  if (food === 'egg') return `${Math.round(grams / 50)} eggs`;
   if (food === 'milk') return `${(grams / 1000).toFixed(1)} L`;
   if (food === 'curd') return `${(grams / 1000).toFixed(1)} L milk`;
   if (grams >= 1000) return `${(grams / 1000).toFixed(1)} kg`;
@@ -107,8 +102,9 @@ export function storageAdvice(pm: PlannedMeal): string[] {
   return out;
 }
 
-export function computePlan(def: MealPlanDefinition, phase: PhaseId, prices: PriceTable = DEFAULT_PRICE_TABLE): ComputedPlan {
-  const week = buildWeek(def, phase);
+export function computePlan(prices: PriceTable = DEFAULT_PRICE_TABLE): ComputedPlan {
+  const def = MEAL_PLAN;
+  const week = buildWeek();
   const days: ComputedDay[] = week.map((d) => {
     const items = d.meals.flatMap((m) => m.meal.items);
     return {
@@ -150,7 +146,6 @@ export function computePlan(def: MealPlanDefinition, phase: PhaseId, prices: Pri
   const weeklyFoodCost = days.reduce((s, d) => s + d.cost, 0);
   return {
     def,
-    phase,
     days,
     weeklyAverage,
     missing: missingNutrients(week.flatMap((d) => d.meals.flatMap((m) => m.meal.items))),
@@ -160,22 +155,7 @@ export function computePlan(def: MealPlanDefinition, phase: PhaseId, prices: Pri
     monthlyCost: (weeklyFoodCost * 30) / 7 + PANTRY_MONTHLY,
     costPer10gProtein: (weeklyFoodCost / weekly.protein) * 10,
     grocery,
-    eggsPerWeek: Math.round((grams.get('egg') ?? 0) / 50),
   };
-}
-
-/** All plans for one phase. */
-export function computePlans(phase: PhaseId, prices: PriceTable = DEFAULT_PRICE_TABLE): ComputedPlan[] {
-  return MEAL_PLAN_DEFINITIONS.map((def) => computePlan(def, phase, prices));
-}
-
-/** Every plan × phase at default prices (9). Computed on demand so client bundles don't pay for it at load. */
-export function allDefaultPlans(): ComputedPlan[] {
-  return PHASE_IDS.flatMap((ph) => computePlans(ph));
-}
-
-export function findPlan(plans: ComputedPlan[], id: PlanId): ComputedPlan {
-  return plans.find((p) => p.def.id === id) ?? plans[0];
 }
 
 // ─── Ingredient value ─────────────────────────────────────────────────────────
@@ -196,9 +176,6 @@ export const MAIN_INGREDIENTS: { food: FoodId; serving: number; label: string }[
   { food: 'milk', serving: 250, label: '250 ml' },
   { food: 'curd', serving: 150, label: '150 g' },
   { food: 'paneer', serving: 80, label: '80 g' },
-  { food: 'egg', serving: 100, label: '2 eggs' },
-  { food: 'chicken', serving: 100, label: '100 g raw, edible' },
-  { food: 'fish', serving: 100, label: '100 g raw, edible' },
 ];
 
 export interface IngredientValue {

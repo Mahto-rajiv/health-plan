@@ -1,31 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { MEAL_PLAN_DEFINITIONS, planDinners, resolveMeal, type PlanId } from '@/lib/data/meal-plans';
+import { MEAL_PLAN, planDinners, resolveMeal } from '@/lib/data/meal-plans';
 import { FOODS } from '@/lib/data/foods';
-import { PHASES, type PhaseId } from '@/lib/config';
 import { formatQuantity, itemsNutrients, roundKcal } from '@/lib/nutrition';
-import { useSettings } from '@/lib/storage';
-import { useToday } from '@/lib/hooks';
-import { parsePhase, phaseOn } from '@/lib/phase';
 import { Button } from '@/components/ui/Button';
 
 /** One printable card per dinner: what Mom needs at the stove, nothing else. */
 export function CookingCardsView() {
-  const params = useSearchParams();
-  const [settings] = useSettings();
-  const today = useToday();
-  const planParam = params.get('plan') as PlanId | null;
-  const def = MEAL_PLAN_DEFINITIONS.find((p) => p.id === (planParam ?? settings.planId)) ?? MEAL_PLAN_DEFINITIONS[0];
-  const phase: PhaseId = parsePhase(params.get('phase')) ?? phaseOn(today);
-  const dinners = planDinners(def);
+  const dinners = planDinners();
 
   return (
-    <div className="space-y-4">
+    <div className="fade-in space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/meal-plans" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-accent hover:underline">
+        <Link href="/meal-plans" className="t-ui inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-strong hover:underline">
           <ArrowLeft size={16} aria-hidden /> Meal plans
         </Link>
         <Button variant="secondary" onClick={() => window.print()}>
@@ -33,18 +22,18 @@ export function CookingCardsView() {
         </Button>
       </div>
       <header>
-        <h1 className="text-xl font-semibold text-ink">Dinner cooking cards</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-ink">Dinner cooking cards</h1>
         <p className="text-sm text-muted">
-          {def.name} · {PHASES[phase].name}. Quantities are for one portion (raw weights); multiply for the family. At most 2 pots.
+          {MEAL_PLAN.name}. Quantities are for one portion (raw weights); multiply for the family. At most 2 pots.
         </p>
       </header>
-      <div className="grid gap-4 md:grid-cols-2 print:block">
+      <div className="stagger grid gap-4 md:grid-cols-2 print:block">
         {dinners.map(({ days, meal }) => {
-          const m = resolveMeal(meal, phase);
+          const m = resolveMeal(meal);
           const n = itemsNutrients(m.items);
           return (
-            <article key={meal.id} className="break-inside-avoid rounded-2xl border border-line bg-surface p-4 print:mb-4 print:rounded-none print:border-slate-400">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">{days.join(' · ')}</p>
+            <article key={meal.id} className="break-inside-avoid rounded-[var(--radius-card)] border border-line/70 bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5 print:mb-4 print:shadow-none print:rounded-none print:border-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent">{days.join(' · ')}</p>
               <h2 className="mt-1 text-lg font-semibold text-ink">{m.title}</h2>
               <p className="tabular mt-0.5 text-xs text-muted">
                 {m.activeMin} min hands-on · {m.totalMin} min total · {m.pots} pot{m.pots === 1 ? '' : 's'} · ≈ {roundKcal(n.kcal)} kcal, {Math.round(n.protein)} g protein

@@ -8,7 +8,7 @@ export function ExternalLink({ href, children, className }: { href: string; chil
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn('inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline', className)}
+      className={cn('inline-flex items-center gap-1 rounded-sm text-accent underline-offset-4 decoration-accent/40 t-ui hover:text-accent-strong hover:underline', className)}
     >
       {children}
       <ExternalIcon size={12} aria-hidden className="shrink-0" />
@@ -30,7 +30,7 @@ export function TutorialLinks({ tutorials, className }: { tutorials: Tutorial[];
               href={t.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-line-strong hover:bg-surface-2"
+              className="group t-ui press flex items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm hover:border-line-strong hover:bg-surface-2"
             >
               <Icon size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1">
@@ -60,7 +60,7 @@ export function WatchLink({ tutorial, label, subtle }: { tutorial: Tutorial; lab
       rel="noopener noreferrer"
       title={`${tutorial.title} · ${tutorial.source}`}
       className={cn(
-        'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all hover:-translate-y-px',
+        't-ui press inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold hover:-translate-y-px',
         subtle ? 'bg-surface-2 text-ink-2 ring-1 ring-line hover:text-ink' : 'bg-accent-soft text-accent-strong ring-1 ring-accent/20 hover:bg-accent hover:text-on-accent',
       )}
     >

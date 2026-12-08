@@ -20,8 +20,8 @@ export function Callout({
 }) {
   const t = tones[tone];
   return (
-    <div className={cn('flex gap-3 rounded-2xl border p-4 text-sm text-ink', t.cls, className)}>
-      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg', t.icon)}>
+    <div className={cn('flex gap-3 rounded-2xl border p-4 text-sm text-ink shadow-[var(--shadow-xs)]', t.cls, className)}>
+      <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-xl', t.icon)}>
         <t.Icon size={16} aria-hidden />
       </span>
       <div className="min-w-0 space-y-1 pt-0.5">

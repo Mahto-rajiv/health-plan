@@ -29,12 +29,12 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="hero-surface mb-6 rounded-[1.75rem] px-5 py-6 shadow-[var(--shadow-lift)] sm:mb-8 sm:px-8 sm:py-9 print:hidden">
+    <header className="hero-surface fade-in mb-6 rounded-[var(--radius-xl)] px-5 py-6 shadow-[var(--shadow-lift)] sm:mb-8 sm:px-8 sm:py-9 print:hidden">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
             {Icon && (
-              <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-2xl shadow-lg sm:size-12', ICON_TONE[tone])}>
+              <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/20 sm:size-12', ICON_TONE[tone])}>
                 <Icon size={22} strokeWidth={2.2} aria-hidden />
               </span>
             )}
@@ -43,7 +43,7 @@ export function PageHeader({
               <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-[2rem] sm:leading-tight">{title}</h1>
             </div>
           </div>
-          {description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-[15px]">{description}</p>}
+          {description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-[15px]">{description}</p>}
           {children && <div className="mt-4 flex flex-wrap gap-2">{children}</div>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

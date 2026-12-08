@@ -1,5 +1,26 @@
 @import "tailwindcss";
 
+/* ─── Motion + utility cheat-sheet (for page authors) ────────────────────────
+   Tokens:   --ease-out (entrances, most UI)  --ease-in-out (glides/indicators)
+             --ease-spring (slight overshoot, pressed -> released)
+             --dur-fast 150ms  --dur 220ms  --dur-slow 320ms  --dur-enter 420ms
+   Entrance: `.rise`              one element rises + fades in on mount.
+             `.rise` + style={{ '--i': n }}   delays it by n * 55ms (max 10).
+             `.stagger`           put on a parent: direct children rise in
+                                  sequence automatically (first 12 children).
+             `.animate-rise`      legacy alias of `.rise`.
+             `.fade-in`           opacity-only entrance (for big/dense blocks).
+   Hover:    `.lift`              card that floats up 2px on hover (shadow fades
+                                  in via a pseudo-element, so only transform and
+                                  opacity animate). <Card interactive> uses it.
+   Press:    `.press`             scales to 0.97 while pressed (buttons, chips).
+   Shadows:  --shadow-xs/sm (=card)/md (=lift)/lg, --shadow-glow.
+   Radii:    --radius-sm 0.625rem  --radius-md 0.875rem  --radius-card 1.25rem
+             --radius-xl 1.75rem.
+   Surfaces: `.surface-glass` frosted bar for small fixed chrome only.
+   All motion is disabled under prefers-reduced-motion (block at the bottom).
+   Rule of thumb: animate transform + opacity only. */
+
 /* Dark mode is class-driven (set before paint by the script in app/layout.tsx),
    so `dark:` utilities follow the user's choice, not only the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -59,10 +80,24 @@
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
   --radius-card: 1.25rem;
+  --radius-xl: 1.75rem;
 
-  --shadow-card: 0 1px 2px rgb(11 26 23 / 0.04), 0 4px 16px -6px rgb(11 26 23 / 0.08);
-  --shadow-lift: 0 2px 4px rgb(11 26 23 / 0.04), 0 14px 32px -12px rgb(11 26 23 / 0.18);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 320ms;
+  --dur-enter: 420ms;
+
+  --shadow-xs: 0 1px 1px rgb(11 26 23 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(11 26 23 / 0.05), 0 2px 8px -4px rgb(11 26 23 / 0.08);
+  --shadow-card: 0 1px 2px rgb(11 26 23 / 0.04), 0 6px 18px -8px rgb(11 26 23 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(11 26 23 / 0.04), 0 16px 34px -14px rgb(11 26 23 / 0.2);
+  --shadow-lg: 0 4px 8px rgb(11 26 23 / 0.05), 0 28px 56px -20px rgb(11 26 23 / 0.28);
   --shadow-glow: 0 10px 30px -10px rgb(13 138 111 / 0.55);
 }
 
@@ -115,6 +150,9 @@
     --color-info-soft: #0a2131;
     --color-info-line: #154a6b;
 
+    --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.4);
+    --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.02), 0 2px 8px -4px rgb(0 0 0 / 0.55);
+    --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.05), 0 28px 56px -18px rgb(0 0 0 / 0.85);
     --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02), 0 6px 20px -8px rgb(0 0 0 / 0.6);
     --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 36px -12px rgb(0 0 0 / 0.75);
     --shadow-glow: 0 10px 30px -12px rgb(47 199 159 / 0.45);
@@ -155,6 +193,7 @@ html.theme-transition *::after {
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
   scroll-padding-top: 4.5rem;
 }
 
@@ -167,6 +206,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   line-height: 1.55;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -177,7 +217,11 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
 }
 
 /* Hero band: dark brand gradient with soft light blobs. */
@@ -212,19 +256,132 @@ h3,
   background: rgb(45 212 191 / 0.35);
 }
 
-/* Entrance: content rises in gently on load. */
+/* Entrance: content rises in gently. `--i` staggers (see cheat-sheet). */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.rise,
 .animate-rise {
-  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 55ms);
+}
+.fade-in {
+  animation: fade-in var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 55ms);
+}
+.stagger > * {
+  animation: rise var(--dur-enter) var(--ease-out) both;
+}
+.stagger > :nth-child(1) { animation-delay: 0ms; }
+.stagger > :nth-child(2) { animation-delay: 55ms; }
+.stagger > :nth-child(3) { animation-delay: 110ms; }
+.stagger > :nth-child(4) { animation-delay: 165ms; }
+.stagger > :nth-child(5) { animation-delay: 220ms; }
+.stagger > :nth-child(6) { animation-delay: 275ms; }
+.stagger > :nth-child(7) { animation-delay: 330ms; }
+.stagger > :nth-child(8) { animation-delay: 385ms; }
+.stagger > :nth-child(9) { animation-delay: 440ms; }
+.stagger > :nth-child(10) { animation-delay: 495ms; }
+.stagger > :nth-child(n + 11) { animation-delay: 550ms; }
+
+/* Shared transition for small interactive controls (transform/opacity/colour only). */
+.t-ui {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Press feedback. */
+.press:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+/* Hover lift: the bigger shadow lives on a pseudo-element and only fades. */
+.lift {
+  position: relative;
+  transition: transform var(--dur) var(--ease-out);
+}
+.lift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+  .lift:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Frosted chrome: use on small fixed bars only, never on large scrolling areas. */
+.surface-glass {
+  background: color-mix(in oklab, var(--color-surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* Disclosure: height animates via the 0fr -> 1fr grid-row technique. */
+.disclosure-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+.disclosure-panel > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.disclosure-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+@media print {
+  .disclosure-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* Route change: a soft crossfade for the page content (View Transitions). */
+::view-transition-old(page-content) {
+  animation: vt-out 140ms var(--ease-out) both;
+}
+::view-transition-new(page-content) {
+  animation: rise var(--dur-enter) var(--ease-out) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-group(*) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
 }
 
 /* Numbers line up in tables, stats and inputs. */
@@ -236,6 +393,10 @@ h3,
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+  border-radius: inherit;
+}
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 25%, transparent);
 }
 
 /* Horizontal scrollers (tabs, day pickers) without a heavy scrollbar. */
@@ -248,7 +409,7 @@ h3,
   display: none;
 }
 
-/* Native <details> disclosure arrow replaced by our own icon. */
+/* Native <details> elsewhere: custom arrow, no default marker. */
 details > summary {
   list-style: none;
 }
@@ -284,6 +445,15 @@ input[type="number"] {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

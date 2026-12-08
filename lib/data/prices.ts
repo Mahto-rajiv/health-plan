@@ -3,7 +3,7 @@ import type { FoodId } from './foods';
 // ─── Default food prices ──────────────────────────────────────────────────────
 // ₹ per kg as bought (milk: per litre, counted as 1 ml = 1 g). ALL of these are estimates of
 // Indian urban retail prices, not quotes: a few were compared with online
-// listings in Oct 2026 (milk, eggs, chicken, fruit, soya, oats, sattu, daliya),
+// listings in Oct 2026 (milk, fruit, soya, oats, sattu, daliya),
 // the rest are local-shop estimates. Seasonal produce added in Nov 2026 is a
 // rough estimate only (marked in its note). Your shop may differ by ±15% or more.
 // Every cost and grocery total in the app is computed from this table.
@@ -55,9 +55,6 @@ export const DEFAULT_PRICES: Record<FoodId, PriceEntry> = {
   sweetPotato: { perKg: 70 },
   beetroot: { perKg: 50 },
   spinach: { perKg: 40 },
-  egg: { perKg: 140, note: '≈ ₹7 an egg, ~50 g edible' },
-  chicken: { perKg: 380, note: 'per kg EDIBLE part (curry cut ≈ ₹280/kg bought, ~75% edible)' },
-  fish: { perKg: 380, note: 'per kg edible part' },
   potato: { perKg: 35 },
   orange: { perKg: 80, note: 'rough estimate (Nov 2026), not compared with any listing; varies a lot with the season' },
   muskmelon: { perKg: 50, note: 'rough estimate (Nov 2026), not compared with any listing; varies a lot with the season' },

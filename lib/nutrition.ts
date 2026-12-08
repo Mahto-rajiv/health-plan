@@ -117,14 +117,10 @@ export function cupMeasure(food: FoodId, grams: number): string | null {
   return `≈ ${n} cup`;
 }
 
-/** Human-friendly quantity: "300 ml", "70 g atta · 2 parathas", "2 eggs", "45 g (≈ ¼ cup)". */
+/** Human-friendly quantity: "300 ml", "70 g atta · 2 parathas", "45 g (≈ ¼ cup)". */
 export function formatQuantity(item: MealItem): string {
   const food = FOODS[item.food];
   if (item.food === 'milk') return `${item.g} ml`;
-  if (item.food === 'egg') {
-    const count = Math.round(item.g / 50);
-    return `${count} egg${count === 1 ? '' : 's'}`;
-  }
   // A note such as "2 parathas" already says the household amount.
   if (item.food === 'atta' && !item.note) {
     const rotis = Math.round(item.g / 35);

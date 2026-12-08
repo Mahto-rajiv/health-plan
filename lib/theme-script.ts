@@ -1,6 +1,6 @@
 // Server-safe: imported by app/layout.tsx, so no 'use client' here.
 
-/** localStorage key. Kept outside the `hp:v2:` settings so it never touches plan data. */
+/** localStorage key. The only thing the app stores in localStorage. */
 export const THEME_KEY = 'hp:theme';
 
 /**

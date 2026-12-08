@@ -17,7 +17,7 @@ export default function RecoveryPage() {
         title="Recovery"
         description="Sleep, rest days and movement outside the gym."
       />
-      <div className="space-y-5">
+      <div className="stagger space-y-5">
         <Card>
           <CardHeader title="Sleep" icon={<MoonStar size={18} />} description={SLEEP.target} />
           <p className="text-sm text-ink-2">{SLEEP.current}</p>

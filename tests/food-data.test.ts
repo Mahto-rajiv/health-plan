@@ -10,7 +10,7 @@ import { NUTRIENT_KEYS, type NutrientKey } from '../lib/data/nutrient-keys';
 import { NUTRIENT_BY_KEY } from '../lib/data/nutrients';
 import { FOODS, FOOD_IDS } from '../lib/data/foods';
 import { SOURCES } from '../scripts/food-data/sources';
-import { allDefaultPlans } from '../lib/meal-plans';
+import { computePlan } from '../lib/meal-plans';
 
 const MACROS: NutrientKey[] = ['protein', 'fat', 'carbs', 'fiber'];
 /** Same threshold as build.ts: beyond this, IFCT and USDA disagree and the lower value is used. */
@@ -71,10 +71,6 @@ describe('food rows are physically plausible', () => {
   });
 
   it('the known package defects stay fixed', () => {
-    // Fish table: B6 is mg (rohu 0.24 mg), folate µg (12.63), biotin not analysed.
-    assert.ok(FOODS.fish.per100.b6! < 1, `fish B6 ${FOODS.fish.per100.b6}`);
-    assert.ok(FOODS.fish.per100.folate! > 5 && FOODS.fish.per100.folate! < 30, `fish folate ${FOODS.fish.per100.folate}`);
-    assert.equal(FOODS.fish.per100.biotin, null);
     // Paneer: fat 24.78 g and carbs 2.41 g as printed in IFCT Table 1.
     assert.equal(FOODS.paneer.per100.fat, 24.78);
     assert.equal(FOODS.paneer.per100.carbs, 2.41);
@@ -89,9 +85,9 @@ describe('food rows are physically plausible', () => {
 
 describe('whole days are physically plausible', () => {
   // A day of ordinary food can't plausibly give more than ~5× the RDA/AI of a vitamin or
-  // mineral (the richest foods here give 2–4×). Fish at 240 mg B6 per 100 g would have
+  // mineral (the richest foods here give 2–4×). A B6 value 1,000× too high would have
   // failed this at once. Above-UL days are a separate, stricter check in plans.test.ts.
-  const plans = allDefaultPlans();
+  const plans = [computePlan()];
   it('no day has more of any nutrient than its upper limit or 5× its RDA/AI, whichever is higher (vitamins A and K: 10×, from leafy greens)', () => {
     for (const p of plans)
       for (const d of p.days)
@@ -100,7 +96,7 @@ describe('whole days are physically plausible', () => {
           if (!ref) continue;
           const factor = k === 'vitA' || k === 'vitK' ? 10 : 5;
           const bound = Math.max(factor * ref, NUTRIENT_BY_KEY[k]?.ul ?? 0);
-          assert.ok(d.totals[k] <= bound, `${p.def.id} P${p.phase} ${d.day}: ${k} ${d.totals[k].toFixed(1)} > ${bound}`);
+          assert.ok(d.totals[k] <= bound, `${d.day}: ${k} ${d.totals[k].toFixed(1)} > ${bound}`);
         }
   });
 });

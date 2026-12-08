@@ -6,9 +6,9 @@ import { useToday } from '@/lib/hooks';
 import { addDays, dayName, longDate } from '@/lib/dates';
 import { GYM_DAYS_PER_WEEK, MAX_DAYS_IN_A_ROW, SESSIONS } from '@/lib/data/training';
 import { MEAL_SLOTS } from '@/lib/data/meal-plans';
-import { PHASES } from '@/lib/config';
-import { useActivePlan } from '@/lib/plan-hooks';
-import { weekLabel, weekOn } from '@/lib/phase';
+import { DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX } from '@/lib/config';
+import { usePlan } from '@/lib/plan-hooks';
+import { weekLabel, weekOn } from '@/lib/program-week';
 import { roundKcal } from '@/lib/nutrition';
 import { estimateMinutes, plannedFor, sessionsFor } from '@/lib/training';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -48,19 +48,18 @@ export function DashboardView() {
 
 function Dashboard({ today }: { today: string }) {
   const week = weekOn(today);
-  const { plan, phase } = useActivePlan(today);
-  const target = PHASES[phase];
+  const plan = usePlan();
   const day = plan.days.find((d) => d.day === dayName(today))!;
 
   const stats = [
-    { label: 'Calories', value: roundKcal(day.totals.kcal).toLocaleString('en-IN'), unit: 'kcal', icon: Flame, sub: `target ${target.kcal[0].toLocaleString('en-IN')}–${target.kcal[1].toLocaleString('en-IN')}` },
-    { label: 'Protein', value: Math.round(day.totals.protein), unit: 'g', icon: Beef, sub: `target ${Math.round(target.protein[0])}–${Math.round(target.protein[1])} g` },
-    { label: 'Fibre', value: Math.round(day.totals.fiber), unit: 'g', icon: Wheat, sub: `cap ${target.fibreMax} g` },
-    { label: 'Program', value: `Wk ${week}`, icon: CalendarCheck2, sub: target.name.split(' · ')[0] },
+    { label: 'Calories', value: roundKcal(day.totals.kcal).toLocaleString('en-IN'), unit: 'kcal', icon: Flame, sub: `target ${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}` },
+    { label: 'Protein', value: Math.round(day.totals.protein), unit: 'g', icon: Beef, sub: `target ${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g` },
+    { label: 'Fibre', value: Math.round(day.totals.fiber), unit: 'g', icon: Wheat, sub: `cap ${FIBRE_MAX} g` },
+    { label: 'Program', value: `Wk ${week}`, icon: CalendarCheck2, sub: `gain ${DAILY.gainPerMonth[0]}–${DAILY.gainPerMonth[1]} kg a month` },
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="stagger space-y-5 sm:space-y-6">
       <header className="hero-surface rounded-[1.75rem] p-5 shadow-[var(--shadow-lift)] sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -72,14 +71,13 @@ function Dashboard({ today }: { today: string }) {
           </div>
           <div className="flex flex-wrap gap-2 sm:max-w-xs sm:justify-end">
             <Badge tone="glass">{weekLabel(today)}</Badge>
-            <Badge tone="glass">{target.name.split(' · ')[0]}</Badge>
-            <Badge tone="glass">{plan.def.shortName} plan</Badge>
+            <Badge tone="glass">{plan.def.diet}</Badge>
           </div>
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3 lg:grid-cols-4">
+        <dl className="stagger mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3 lg:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label} className="min-w-0 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-white/12 backdrop-blur-sm transition-colors hover:bg-white/[0.12] sm:p-4">
+            <div key={s.label} className="min-w-0 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-white/12 transition-colors duration-[var(--dur)] hover:bg-white/[0.12] sm:p-4">
               <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/60">
                 <s.icon size={14} className="text-lime" aria-hidden />
                 {s.label}
@@ -94,7 +92,7 @@ function Dashboard({ today }: { today: string }) {
         </dl>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="stagger grid gap-5 lg:grid-cols-3">
         <TrainingCard week={week} />
         <TonightCard today={today} />
         <MealsCard today={today} />
@@ -107,7 +105,7 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
   return (
     <Link
       href={href}
-      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-semibold text-accent ring-1 ring-line transition-colors hover:bg-accent-soft"
+      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-semibold text-accent ring-1 ring-line transition-colors press hover:bg-accent-soft"
     >
       {children} <ChevronRight size={15} aria-hidden />
     </Link>
@@ -117,7 +115,7 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
 function TrainingCard({ week }: { week: number }) {
   return (
     <Card className="relative flex flex-col overflow-hidden lg:col-span-2">
-      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-train/10 blur-2xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-train)_16%,transparent),transparent)]" aria-hidden />
       <CardHeader title="Today's training" icon={<Dumbbell size={18} />} action={<SectionLink href="/training">Training</SectionLink>} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="text-lg font-bold text-ink sm:text-xl">Gym day? Do the next session in the order</h3>
@@ -126,11 +124,11 @@ function TrainingCard({ week }: { week: number }) {
         </Badge>
       </div>
       <p className="mt-1 text-sm text-ink-2">Pick the one after the one you did last.</p>
-      <ol className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <ol className="stagger mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {sessionsFor().map((id, i) => (
           <li
             key={id}
-            className="group flex items-center gap-3 rounded-2xl border border-line/80 bg-surface-2 p-3 transition-all hover:-translate-y-0.5 hover:border-train/30 hover:bg-surface hover:shadow-[var(--shadow-card)]"
+            className="group flex items-center gap-3 rounded-2xl border border-line/80 bg-surface-2 p-3 lift hover:border-train/30 hover:bg-surface"
           >
             <span className="font-display tabular flex size-9 shrink-0 items-center justify-center rounded-xl bg-train-soft text-sm font-bold text-train">
               {i + 1}
@@ -162,27 +160,26 @@ function TrainingCard({ week }: { week: number }) {
 }
 
 function MealsCard({ today }: { today: string }) {
-  const { plan, phase } = useActivePlan(today);
-  const target = PHASES[phase];
+  const plan = usePlan();
   const day = plan.days.find((d) => d.day === dayName(today))!;
-  const kcalPct = Math.min(100, Math.round((day.totals.kcal / target.kcal[1]) * 100));
-  const proteinPct = Math.min(100, Math.round((day.totals.protein / target.protein[1]) * 100));
+  const kcalPct = Math.min(100, Math.round((day.totals.kcal / KCAL_RANGE[1]) * 100));
+  const proteinPct = Math.min(100, Math.round((day.totals.protein / PROTEIN_RANGE[1]) * 100));
 
   return (
     <Card className="lg:col-span-3">
       <CardHeader
         title="Today's meals"
         icon={<Utensils size={18} />}
-        description={`${plan.def.name}, ${target.name}.`}
+        description={`${plan.def.name}.`}
         action={<SectionLink href="/meal-plans">Recipes and amounts</SectionLink>}
       />
-      <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+      <ul className="stagger grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         {day.meals.map((pm, i) => {
           const look = MEAL_LOOK[Math.min(i, MEAL_LOOK.length - 1)];
           return (
             <li
               key={pm.slot}
-              className="flex flex-col rounded-2xl border border-line/80 bg-surface-2 p-4 transition-all hover:-translate-y-0.5 hover:bg-surface hover:shadow-[var(--shadow-card)]"
+              className="flex flex-col rounded-2xl border border-line/80 bg-surface-2 p-4 lift hover:bg-surface"
             >
               <span className="flex items-center gap-2.5">
                 <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', look.tile)}>
@@ -204,9 +201,9 @@ function MealsCard({ today }: { today: string }) {
         })}
       </ul>
       <div className="mt-5 grid gap-4 rounded-2xl bg-surface-2 p-4 ring-1 ring-line sm:grid-cols-2">
-        <Meter label="Calories" value={`${roundKcal(day.totals.kcal).toLocaleString('en-IN')} kcal`} target={`${target.kcal[0].toLocaleString('en-IN')}–${target.kcal[1].toLocaleString('en-IN')}`} pct={kcalPct} />
-        <Meter label="Protein" value={`${Math.round(day.totals.protein)} g`} target={`${Math.round(target.protein[0])}–${Math.round(target.protein[1])} g`} pct={proteinPct} />
-        <p className="tabular text-xs text-muted sm:col-span-2">{Math.round(day.totals.fiber)} g fibre today. Bars show the day against the top of the phase range.</p>
+        <Meter label="Calories" value={`${roundKcal(day.totals.kcal).toLocaleString('en-IN')} kcal`} target={`${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}`} pct={kcalPct} />
+        <Meter label="Protein" value={`${Math.round(day.totals.protein)} g`} target={`${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g`} pct={proteinPct} />
+        <p className="tabular text-xs text-muted sm:col-span-2">{Math.round(day.totals.fiber)} g fibre today. Bars show the day against the top of the daily range.</p>
       </div>
     </Card>
   );
@@ -222,7 +219,7 @@ function Meter({ label, value, target, pct }: { label: string; value: string; ta
         <span className="truncate text-xs text-muted">target {target}</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="presentation">
-        <div className="h-full rounded-full bg-linear-to-r from-accent to-lime" style={{ width: `${pct}%` }} />
+        <div className="h-full origin-left rounded-full bg-linear-to-r from-accent to-lime" style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   );
@@ -232,11 +229,10 @@ function TonightCard({ today }: { today: string }) {
   const todayName = dayName(today);
   const tomorrow = addDays(today, 1);
   const tomorrowName = dayName(tomorrow);
-  const { plan } = useActivePlan(tomorrow);
+  const plan = usePlan();
   const tomorrowDay = plan.days.find((d) => d.day === tomorrowName)!;
-  const [, meal1, lunch, meal3, dinner] = tomorrowDay.meals;
+  const [, , lunch, meal3, dinner] = tomorrowDay.meals;
   const tasks: string[] = [];
-  if (meal1.meal.items.some((i) => i.food === 'egg')) tasks.push('Boil tomorrow’s eggs while dinner cooks and refrigerate them.');
   if (!tomorrowDay.isWeekend) {
     tasks.push('Freeze a water bottle and an ice pack for tomorrow’s lunch bag.');
     if (lunch.meal.madeWhen === 'night-before') tasks.push(`Make tomorrow’s lunch filling tonight and refrigerate it: ${lunch.meal.title.toLowerCase()}.`);
@@ -250,7 +246,7 @@ function TonightCard({ today }: { today: string }) {
   return (
     <Card className="flex flex-col">
       <CardHeader title="Tonight & tomorrow" icon={<ListTodo size={18} />} />
-      <ul className="space-y-2.5 text-sm text-ink-2">
+      <ul className="stagger space-y-2.5 text-sm text-ink-2">
         {tasks.map((t, i) => (
           <li key={t} className="flex gap-3">
             <span className="font-display tabular mt-px flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent-strong">

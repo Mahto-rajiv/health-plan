@@ -11,7 +11,7 @@ export function WarmupSteps({ sessionId, week = 3 }: { sessionId: SessionId; wee
   const later = activeExercises(sessionId, week).filter((ex) => ex.rampSets);
 
   const steps = (
-    <ol className="space-y-2">
+    <ol className="stagger space-y-2">
       {session.warmup.map((st, i) => {
         const links = (st.tutorials ?? []).flatMap((id) => EXERCISE_TUTORIALS[id] as Tutorial[]).filter((t) => t.kind === 'video').slice(0, 1);
         return (

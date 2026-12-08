@@ -4,6 +4,7 @@ import { auditPlan, fatLimits, fmtAmount, STATUS_LABEL, type AuditStatus } from 
 import type { ComputedPlan } from '@/lib/meal-plans';
 import { cn } from '@/lib/utils';
 import { References } from '@/components/References';
+import { Disclosure } from '@/components/ui/Disclosure';
 
 const TONE: Record<AuditStatus, string> = {
   'below-ear': 'text-alert',
@@ -14,7 +15,16 @@ const TONE: Record<AuditStatus, string> = {
   info: 'text-muted',
 };
 
-/** Every vitamin and mineral the food table covers, for one plan and phase. */
+const BAR: Record<AuditStatus, string> = {
+  'below-ear': 'bg-alert',
+  'below-rda': 'bg-caution',
+  'below-ai': 'bg-caution',
+  meets: 'bg-good',
+  'above-ul': 'bg-alert',
+  info: 'bg-muted',
+};
+
+/** Every vitamin and mineral the food table covers, for the plan. */
 export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
   const rows = auditPlan(plan);
   const groups = ['Minerals', 'Vitamins', 'Fats'] as const;
@@ -25,12 +35,11 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-2">
-        Weekly average per day for {plan.def.shortName}, Phase {plan.phase}. ★ marks nutrients the plan aims to meet at the RDA (or AI),
+        Weekly average per day. ★ marks nutrients the plan aims to meet at the RDA (or AI),
         not just the average need.
       </p>
-      <details className="rounded-lg border border-line px-3 py-2 text-sm text-ink-2">
-        <summary className="cursor-pointer font-medium text-ink">Which number the plan aims for, and why</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+      <Disclosure summary="Which number the plan aims for, and why">
+        <ul className="list-disc space-y-1 pl-5">
           <li>
             <strong>Average need (EAR)</strong>: enough for half of healthy people. <strong>RDA</strong>: enough for almost everyone.{' '}
             <strong>AI</strong> (adequate intake): used where there isn’t enough data for an average need, so these nutrients have no EAR.
@@ -42,7 +51,7 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
           </li>
           <li>The bold number in the last-but-one column is what the plan aims for.</li>
         </ul>
-      </details>
+      </Disclosure>
       {(below.length > 0 || starShort.length > 0) && (
         <div className="rounded-lg bg-alert-soft px-3 py-2 text-sm text-alert">
           <p className="font-medium">Known gaps in this plan</p>
@@ -86,7 +95,7 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
               {rows
                 .filter((r) => r.info.group === g)
                 .map((r) => (
-                  <tr key={r.info.key} className="align-top">
+                  <tr key={r.info.key} className="t-ui align-top hover:bg-surface-2/60">
                     <th scope="row" className="py-1.5 pr-2 font-normal text-ink">
                       {r.info.label}
                       {r.info.rdaTarget && <span title="Planned to the RDA (or AI)"> ★</span>}
@@ -99,6 +108,14 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
                     <td className={cn('px-2 py-1.5 text-right font-semibold', TONE[r.status])}>
                       {fmtAmount(r.value)} {r.info.unit}
                       <span className="block text-[11px] font-normal">{STATUS_LABEL[r.status]}</span>
+                      {(r.info.rda ?? r.info.ear) ? (
+                        <span aria-hidden className="mt-1 ml-auto block h-1 w-16 overflow-hidden rounded-full bg-surface-2 ring-1 ring-line/70">
+                          <span
+                            className={cn('block h-full w-full origin-left rounded-full', BAR[r.status])}
+                            style={{ transform: `scaleX(${Math.min(Math.max(r.value / (r.info.rda ?? r.info.ear ?? 1), 0), 1)})` }}
+                          />
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-2 py-1.5 text-right text-ink-2">{fmtAmount(r.lowestDay)}</td>
                     <td className="px-2 py-1.5 text-right text-ink-2">
@@ -133,13 +150,12 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
           </li>
           {(below.length > 0 || starShort.length > 0) && (
             <li>
-              Why gaps remain: the solver closes as much of every gap as the hard limits allow (the phase’s calorie, protein and fibre
+              Why gaps remain: the solver closes as much of every gap as the hard limits allow (the daily calorie, protein and fibre
               limits, the upper limits, the dairy and variety rules) and prices every 1% of an average need at ₹1,000 a month, so a gap below the average need is never a saving. The foods richest
-              in B6, B1 and vitamin E per calorie are vegetables, seeds and nuts, and the fibre cap limits how much of them fits, most of all in
-              Phase 1 (45 g, weeks 1–4).
+              in B6, B1 and vitamin E per calorie are vegetables, seeds and nuts, and the fibre cap limits how much of them fits.
             </li>
           )}
-          <li>Biotin isn’t planned: 7 foods (oats, soya chunks, oil, ghee, kabuli chana, pumpkin seeds, fish) have no biotin value in either table, so its total is too low by an unknown amount. Biotin deficiency is rare on a mixed diet.</li>
+          <li>Biotin isn’t planned: 7 foods (oats, soya chunks, oil, ghee, kabuli chana, pumpkin seeds, tofu) have no biotin value in either table, so its total is too low by an unknown amount. Biotin deficiency is rare.</li>
         </ul>
       </div>
       <References ids={[...new Set(NUTRIENTS.flatMap((n) => n.source)), 'ifct', 'ifct2017pkg', 'iomPlanning2003']} />

@@ -85,19 +85,6 @@ export function fatLimits(plan: ComputedPlan) {
   };
 }
 
-/** Smallest and largest weekly average across many plans (e.g. all phases). */
-export function auditRange(plans: ComputedPlan[]): { info: NutrientInfo; min: number; max: number; worst: AuditStatus; belowEar: string[] }[] {
-  const audits = plans.map((p) => ({ p, rows: auditPlan(p) }));
-  const order: AuditStatus[] = ['above-ul', 'below-ear', 'below-rda', 'below-ai', 'meets', 'info'];
-  return NUTRIENTS.map((info, i) => {
-    const vals = audits.map((a) => a.rows[i].value);
-    const statuses = audits.map((a) => a.rows[i].status);
-    const worst = order.find((s) => statuses.includes(s)) ?? 'meets';
-    const belowEar = audits.filter((a) => a.rows[i].status === 'below-ear').map((a) => `${a.p.def.shortName}, Phase ${a.p.phase}`);
-    return { info, min: Math.min(...vals), max: Math.max(...vals), worst, belowEar };
-  });
-}
-
 /** Round for display with sensible precision for the unit size. */
 export function fmtAmount(v: number): string {
   if (v >= 100) return Math.round(v).toLocaleString('en-IN');

@@ -127,8 +127,4 @@ export const SOURCES: Record<string, FoodSource> = {
   onion: { ifct: 'G017', b12: 0, refuse: '11282', note: 'IFCT onion, big. Skin and ends from USDA (10%).' },
   tomato: { ifct: 'D076', b12: 0, refuse: '11529', note: 'IFCT tomato, ripe, local. Core from USDA (9%).' },
   capsicum: { ifct: 'D033', b12: 0, refuse: '11333', note: 'IFCT capsicum, green. Seeds and core from USDA (18%).' },
-  // Eggs, meat & fish
-  egg: { check: '01123', ifct: 'M001', b12: '01123', note: 'IFCT egg, whole, raw. B12 from USDA whole egg. Bought by count; grams are without the shell.' },
-  chicken: { check: '05080', ifct: 'N001', b12: '05043', note: 'IFCT chicken leg, skinless (curry cut). B12 from USDA dark meat.' },
-  fish: { check: '15008', ifct: 'S006', b12: '15008', note: 'IFCT rohu. B12 from USDA carp (same family).' },
 };

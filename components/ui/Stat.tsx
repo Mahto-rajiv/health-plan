@@ -15,8 +15,8 @@ export function Stat({
 }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</div>
-      <div className="font-display tabular mt-1 truncate text-2xl font-bold tracking-tight text-ink">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</div>
+      <div className="font-display tabular mt-1 truncate text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[1.65rem]">
         {value}
         {unit && <span className="ml-1 text-sm font-medium text-muted">{unit}</span>}
       </div>

@@ -1,8 +1,8 @@
-// ─── Single source of truth for profile, budget and phases ───────────────────
-// Every "within / over budget" label, every phase target and every default
+// ─── Single source of truth for profile, budget and daily targets ────────────
+// Every "within / over budget" label, every daily target and every default
 // profile value in the app is read from here. Change a number once, here.
 
-/** The program starts on Monday 9 Nov 2026. The phase follows the date only: weeks 1–4, 5+. */
+/** The program started on Monday 9 Nov 2026. Programme weeks are counted from here. */
 export const PROGRAM_START = '2026-11-09';
 
 /**
@@ -31,13 +31,11 @@ export const BUDGET = {
  * • Variety: no single food gives more than 25% of a week's energy, so the cheapest
  *   plan can't lean on a few foods; every menu item keeps its minimum portion.
  * • Soya chunks ≤ 50 g a day.
- * • Eggs ≤ 21 a week.
  */
 export const PLAN_RULES = {
   milkCurdMaxG: 1100,
   foodEnergyShareMax: 0.25,
   soyaMaxG: 50,
-  eggsPerWeek: 21,
 } as const;
 
 export type BudgetStatus = 'within' | 'over';
@@ -51,60 +49,19 @@ export const BUDGET_LABEL: Record<BudgetStatus, string> = {
   over: 'over budget',
 };
 
-export type PhaseId = 1 | 2;
+/** Daily calorie band the plan must hit on every day of the week. */
+export const KCAL_RANGE: [number, number] = [2550, 2700];
+/** Daily protein band (g). */
+export const PROTEIN_RANGE: [number, number] = [110, 125];
+/** Maximum fibre per day (g). */
+export const FIBRE_MAX = 50;
 
-export interface Phase {
-  id: PhaseId;
-  name: string;
-  /** Program weeks covered (inclusive). `null` = open-ended. */
-  weeks: [number, number | null];
-  goal: string;
-  /** Daily calorie band the plans must hit on every day of the week. */
-  kcal: [number, number];
-  /** Daily protein band (g). */
-  protein: [number, number];
-  /** Maximum fibre per day (g). */
-  fibreMax: number;
-  /** Per-day caps for foods that need a slow start (g, dry). */
-  caps: Partial<Record<'soyaChunks' | 'sattu', number>>;
-}
-
-// Phase 1 targets are "about" figures in the brief; they are enforced as ±5%
-// bands. Phase 2 is the brief's own range. Nov 2026: the two-week ramp before
-// Phase 1 was removed once weight was stable; Phases 1 and 2 keep their names.
-export const PHASES: Record<PhaseId, Phase> = {
-  1: {
-    id: 1,
-    name: 'Phase 1 · Build up',
-    weeks: [1, 4],
-    goal: 'Step up food and protein; weight should be flat or starting to rise.',
-    kcal: [2280, 2520],
-    protein: [99.75, 110.25],
-    // Round 4: 45 g (was 40); raises iron, zinc, B1, B6 and E (trial solves in
-    // PROGRESS.md, Round 4).
-    fibreMax: 45,
-    caps: {},
-  },
-  2: {
-    id: 2,
-    name: 'Phase 2 · Gain',
-    weeks: [5, null],
-    goal: 'Slow gain of 0.5–1.0 kg a month.',
-    kcal: [2550, 2700],
-    protein: [110, 125],
-    fibreMax: 50,
-    caps: {},
-  },
-};
-
-export const PHASE_IDS: PhaseId[] = [1, 2];
-
-/** Shared by all phases. */
+/** Daily targets that are not bands of their own. */
 export const DAILY = {
   /** Share of energy from fat. Round 4: the top is 35% (was 30%), the US/Canadian AMDR
    *  limit; WHO and ICMR-NIN advise ≤ 30% for the general population. Trial solves
-   *  (PROGRESS.md, Round 4) showed 35% closes the Phase 1 vitamin E gap and cuts
-   *  the shortfall score by 37–50% in every phase, for ₹150–280 a month more on average. */
+   *  (PROGRESS.md, Round 4) showed 35% closes the vitamin E gap and cuts the
+   *  shortfall score by 37–50%, for ₹150–280 a month more on average. */
   fatEnergy: [0.25, 0.35] as [number, number],
   /** Round 5: saturated fat under 10% of energy every day (WHO 2023). A hard limit in the solver. */
   satFatEnergyMax: 0.1,
@@ -113,13 +70,6 @@ export const DAILY = {
   /** Weight-gain rate once gaining (kg/month). */
   gainPerMonth: [0.5, 1.0] as [number, number],
 } as const;
-
-export function phaseForWeek(week: number): PhaseId {
-  return week <= 4 ? 1 : 2;
-}
-
-/** Position of a phase in the per-phase arrays ([Phase 1, Phase 2]). */
-export const phaseIndex = (phase: PhaseId): 0 | 1 => (phase === 1 ? 0 : 1);
 
 // ─── Energy ───────────────────────────────────────────────────────────────────
 // kcal are computed from macros: 4 kcal/g protein, 4 kcal/g available

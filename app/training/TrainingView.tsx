@@ -5,7 +5,7 @@ import { Dumbbell } from 'lucide-react';
 import { GYM_DAYS_PER_WEEK, MAX_DAYS_IN_A_ROW, ROTATION_RULE, SESSIONS, SESSION_ORDER, type SessionId } from '@/lib/data/training';
 import { useToday } from '@/lib/hooks';
 import { longDate } from '@/lib/dates';
-import { weekLabel, weekOn } from '@/lib/phase';
+import { weekLabel, weekOn } from '@/lib/program-week';
 import { estimateMinutes, sessionsFor } from '@/lib/training';
 import { Segmented } from '@/components/ui/Segmented';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -45,10 +45,12 @@ export function TrainingView() {
           { value: 'cardio', label: 'Cardio & mobility' },
         ]}
       />
-      {tab === 'today' && <TodayTab />}
-      {tab === 'week' && <WeekTab />}
-      {tab === 'program' && <ProgramDetails />}
-      {tab === 'cardio' && <CardioMobility />}
+      <div key={tab} role="tabpanel" aria-label={tab} className="fade-in">
+        {tab === 'today' && <TodayTab />}
+        {tab === 'week' && <WeekTab />}
+        {tab === 'program' && <ProgramDetails />}
+        {tab === 'cardio' && <CardioMobility />}
+      </div>
     </div>
   );
 }
@@ -65,14 +67,14 @@ function TodayTab() {
   const session = SESSIONS[sessionId];
   return (
     <div className="space-y-4">
-      <Card className="p-4">
+      <Card className="rise p-4">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>{longDate(today)}</span>
           <span aria-hidden>·</span>
           <span>{weekLabel(today)}</span>
         </div>
         <div className="mt-2 flex items-start gap-3">
-          <Dumbbell className="mt-0.5 shrink-0 text-accent" size={20} aria-hidden />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-train-soft text-train ring-1 ring-train/15"><Dumbbell size={18} aria-hidden /></span>
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-ink">
               {session.name} · about {estimateMinutes(sessionId, week)} min
@@ -94,8 +96,10 @@ function TodayTab() {
         </div>
       </Card>
 
-      <WarmupSteps key={`warmup-${sessionId}`} sessionId={sessionId} week={week} />
-      <SessionExercises sessionId={sessionId} week={week} />
+      <div key={sessionId} className="fade-in space-y-4">
+        <WarmupSteps sessionId={sessionId} week={week} />
+        <SessionExercises sessionId={sessionId} week={week} />
+      </div>
     </div>
   );
 }
@@ -109,9 +113,9 @@ function WeekTab() {
           description={`${GYM_DAYS_PER_WEEK} gym days a week, on any days. One session a day, at most ${MAX_DAYS_IN_A_ROW} in a row. Every session is in the morning.`}
         />
         <p className="mb-3 rounded-xl bg-accent-soft/60 p-3 text-sm font-medium text-ink">{ROTATION_RULE}</p>
-        <ol className="grid gap-2 sm:grid-cols-3">
+        <ol className="stagger grid gap-2 sm:grid-cols-3">
           {SESSION_ORDER.map((id, i) => (
-            <li key={id} className="rounded-xl border border-line p-3">
+            <li key={id} className="rounded-xl border border-line bg-surface-2/50 p-3 transition-colors duration-200 hover:border-line-strong">
               <div className="text-xs font-medium text-muted">Session {i + 1}</div>
               <div className="mt-1 text-sm font-semibold text-ink">{SESSIONS[id].short}</div>
               <div className="mt-0.5 text-xs text-muted">{SESSIONS[id].focus}</div>
