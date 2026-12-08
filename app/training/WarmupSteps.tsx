@@ -3,6 +3,7 @@ import { SESSIONS, type SessionId } from '@/lib/data/training';
 import { EXERCISE_TUTORIALS, type Tutorial } from '@/lib/data/tutorials';
 import { activeExercises, warmupMinutes } from '@/lib/training';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { WatchLink } from '@/components/ui/ExternalLink';
 
 /** The session's warm-up as numbered steps, done in order before the first exercise. */
 export function WarmupSteps({ sessionId, week = 3 }: { sessionId: SessionId; week?: number }) {
@@ -24,12 +25,15 @@ export function WarmupSteps({ sessionId, week = 3 }: { sessionId: SessionId; wee
                 <span className="tabular text-xs text-muted">{st.minutes} min</span>
               </div>
               {st.dose !== `${st.minutes} min` && <div className="tabular mt-0.5 text-xs font-medium text-ink-2">{st.dose}</div>}
-              <p className="mt-1 text-ink-2">{st.how}</p>
-              {links.map((t) => (
-                <a key={t.url} href={t.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-accent underline-offset-2 hover:underline">
-                  Video: {t.title} ({t.source})
-                </a>
-              ))}
+              {/* With a video, the video is the instruction; the written steps only show when there is none. */}
+              {links.length === 0 && <p className="mt-1 text-ink-2">{st.how}</p>}
+              {links.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {links.map((t) => (
+                    <WatchLink key={t.url} tutorial={t} label={st.name} />
+                  ))}
+                </div>
+              )}
             </div>
           </li>
         );
@@ -51,11 +55,11 @@ export function WarmupSteps({ sessionId, week = 3 }: { sessionId: SessionId; wee
           {later.map((ex) => `${ex.rampSets} lighter set before ${ex.name.replace(/ \(.*\)$/, '')}`).join(' · ')}. This time is counted in the session length.
         </p>
       )}
-      {(EXERCISE_TUTORIALS.warmUp as Tutorial[]).map((t) => (
-        <a key={t.url} href={t.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs font-medium text-accent underline-offset-2 hover:underline">
-          Full warm-up demo: {t.title} ({t.source})
-        </a>
-      ))}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(EXERCISE_TUTORIALS.warmUp as Tutorial[]).map((t) => (
+          <WatchLink key={t.url} tutorial={t} label="full warm-up demo" subtle />
+        ))}
+      </div>
     </Card>
   );
 }

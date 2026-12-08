@@ -1,10 +1,9 @@
-import { Flame, Info, Repeat } from 'lucide-react';
+import { Flame, Repeat } from 'lucide-react';
 import { SESSIONS, type SessionId } from '@/lib/data/training';
 import { EXERCISE_LINKS } from '@/lib/data/tutorials';
 import { activeExercises, effortText, repsLeftFor, setsFor } from '@/lib/training';
 import { Card, CardHeader } from '../ui/Card';
-import { Disclosure } from '../ui/Disclosure';
-import { TutorialLinks } from '../ui/ExternalLink';
+import { WatchLink } from '../ui/ExternalLink';
 
 const rest = (sec: number) => (sec >= 120 ? `${sec / 60} min` : `${sec} s`);
 
@@ -50,20 +49,9 @@ export function SessionExercises({ sessionId, week }: { sessionId: SessionId; we
                   </p>
                 </div>
               </div>
-              <div className="mt-2">
-                <Disclosure summary={<span className="inline-flex items-center gap-1.5"><Info size={14} aria-hidden /> How to do it</span>}>
-                  <ul className="list-disc space-y-1 pl-4">
-                    {ex.cues.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                  <p className="mt-2">
-                    <span className="font-medium text-ink">Adding weight: </span>when every set reaches {ex.repRange[1]} reps, next time {ex.increment}.
-                  </p>
-                  <TutorialLinks tutorials={[EXERCISE_LINKS[ex.link]]} className="mt-3" />
-                  <p className="mt-2 text-xs text-muted">Alternative: {ex.alternative.name}</p>
-                  <TutorialLinks tutorials={[EXERCISE_LINKS[ex.alternative.link]]} className="mt-1" />
-                </Disclosure>
+              <div className="mt-3 flex flex-wrap gap-2 sm:pl-10">
+                <WatchLink tutorial={EXERCISE_LINKS[ex.link]} label={nameOf(ex.id)} />
+                <WatchLink tutorial={EXERCISE_LINKS[ex.alternative.link]} label={`swap · ${ex.alternative.name}`} subtle />
               </div>
             </li>
           );

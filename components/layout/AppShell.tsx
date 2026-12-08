@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile / tablet bottom navigation: a floating pill */}
       <nav aria-label="Main" className="print:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.6rem] border border-white/10 bg-night/95 p-1.5 dark:bg-surface/90 dark:border-line shadow-[0_18px_40px_-12px_rgb(11_26_23/0.55)] backdrop-blur-xl">
+        <ul className="mx-auto grid max-w-lg grid-cols-6 gap-0.5 rounded-[1.6rem] border border-white/10 bg-night/95 p-1.5 dark:bg-surface/90 dark:border-line shadow-[0_18px_40px_-12px_rgb(11_26_23/0.55)] backdrop-blur-xl">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex h-14 flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[10.5px] font-semibold transition-all',
+                    'flex h-14 flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[10px] font-semibold tracking-tight max-[359px]:text-[9px] transition-all',
                     active ? 'bg-lime text-night' : 'text-white/60 hover:text-white dark:text-muted dark:hover:text-ink',
                   )}
                 >

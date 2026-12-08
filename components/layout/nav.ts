@@ -1,4 +1,4 @@
-import { LayoutDashboard, Dumbbell, Salad, UtensilsCrossed, MoonStar, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Dumbbell, BicepsFlexed, Salad, UtensilsCrossed, MoonStar, type LucideIcon } from 'lucide-react';
 
 export type Section = 'today' | 'train' | 'meal' | 'nutri' | 'rest';
 
@@ -13,6 +13,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { href: '/', label: 'Today', short: 'Today', icon: LayoutDashboard, section: 'today' },
   { href: '/training', label: 'Training', short: 'Train', icon: Dumbbell, section: 'train' },
+  { href: '/workout', label: 'Workout', short: 'Workout', icon: BicepsFlexed, section: 'train' },
   { href: '/meal-plans', label: 'Meal plans', short: 'Meals', icon: UtensilsCrossed, section: 'meal' },
   { href: '/nutrition', label: 'Nutrition', short: 'Nutrition', icon: Salad, section: 'nutri' },
   { href: '/recovery', label: 'Recovery', short: 'Recovery', icon: MoonStar, section: 'rest' },

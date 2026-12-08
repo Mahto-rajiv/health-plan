@@ -16,8 +16,7 @@ import { EXERCISE_LINKS, EXERCISE_TUTORIALS, type Tutorial } from '@/lib/data/tu
 import { effortText, estimateMinutes, sessionTime, TIME_MODEL } from '@/lib/training';
 import { WarmupSteps } from './WarmupSteps';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { Disclosure } from '@/components/ui/Disclosure';
-import { TutorialLinks } from '@/components/ui/ExternalLink';
+import { TutorialLinks, WatchLink } from '@/components/ui/ExternalLink';
 import { References } from '@/components/References';
 
 const tut = (ids?: (keyof typeof EXERCISE_TUTORIALS)[]) => (ids ?? []).flatMap((id) => EXERCISE_TUTORIALS[id] as Tutorial[]);
@@ -126,28 +125,10 @@ export function ProgramDetails() {
               <span className="font-medium text-ink-2">Finish{s.finisherMin ? ` (${s.finisherMin} min)` : ''}: </span>
               {s.finisher}
             </p>
-            <div className="mt-3 space-y-2">
-              {s.exercises.map((ex) => {
-                return (
-                  <Disclosure key={ex.id} summary={`${ex.name}: how to`}>
-                    <ul className="list-disc space-y-1 pl-4">
-                      {ex.cues.map((c) => (
-                        <li key={c}>{c}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-2">
-                      <span className="font-medium text-ink">Progress: </span>
-                      {ex.increment}.
-                    </p>
-                    <TutorialLinks tutorials={[EXERCISE_LINKS[ex.link]]} className="mt-3" />
-                    <p className="mt-3">
-                      <span className="font-medium text-ink">Equipment taken? </span>
-                      {ex.alternative.name} ({ex.alternative.equipment}).{ex.alternative.note ? ` ${ex.alternative.note}` : ''}
-                    </p>
-                    <TutorialLinks tutorials={[EXERCISE_LINKS[ex.alternative.link]]} className="mt-2" />
-                  </Disclosure>
-                );
-              })}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {s.exercises.map((ex) => (
+                <WatchLink key={ex.id} tutorial={EXERCISE_LINKS[ex.link]} label={ex.name.replace(/ \(.*\)$/, '')} />
+              ))}
             </div>
           </Card>
         );

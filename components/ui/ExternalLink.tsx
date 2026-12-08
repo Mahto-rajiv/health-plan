@@ -48,3 +48,27 @@ export function TutorialLinks({ tutorials, className }: { tutorials: Tutorial[];
     </ul>
   );
 }
+
+/** Compact pill that opens a tutorial in a new tab: "Watch" for videos, "Read" for articles. */
+export function WatchLink({ tutorial, label, subtle }: { tutorial: Tutorial; label: React.ReactNode; subtle?: boolean }) {
+  const video = tutorial.kind === 'video';
+  const Icon = video ? PlayCircle : FileText;
+  return (
+    <a
+      href={tutorial.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`${tutorial.title} · ${tutorial.source}`}
+      className={cn(
+        'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all hover:-translate-y-px',
+        subtle ? 'bg-surface-2 text-ink-2 ring-1 ring-line hover:text-ink' : 'bg-accent-soft text-accent-strong ring-1 ring-accent/20 hover:bg-accent hover:text-on-accent',
+      )}
+    >
+      <Icon size={15} className="shrink-0" aria-hidden />
+      <span className="truncate">
+        {video ? 'Watch' : 'Read'}: {label}
+      </span>
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
