@@ -19,17 +19,18 @@
 //   • each 1 g/day of milk + curd         = ₹10     (owner: dairy must not carry the diet)
 //   • each ₹1 of food                     = ₹1
 //
-// HARD rules (every day):
-//   • kcal and protein inside the daily band; fibre ≤ the cap; fat 25–35% of kcal.
-//   • Soya chunks ≤ 50 g a day.
-//   • Upper limits (iron, zinc, calcium, phosphorus, copper, selenium, manganese, vitamin C).
-//   • Variety: no food > 25% of the week's energy; every item
-//     inside its range; milk + curd ≤ 1,100 g a day (backstop).
+// Dec 2026 (owner): flexible, not strict. Calorie and macro targets are guidelines
+// (GUIDELINES in lib/config.ts). HARD rules are only safety and the frame of the plan:
+//   • Upper limits (iron, zinc, calcium, phosphorus, copper, selenium, manganese, vitamin C);
+//     saturated fat < 10% of kcal.
+//   • Each day within GUIDELINES.dayTolerance (±10%) of the kcal, protein, fat and fibre bands.
+//   • Soya chunks ≤ 50 g a day; every item inside its range; milk + curd ≤ 1,100 g a day
+//     (backstop); no food > 25% of the week's energy.
 //   • Monthly cost ≤ CAP (default BUDGET.planningMax) at default prices.
-//   • Dec 2026, gut health first (PRIORITY_FLOORS.gut): fibre every day, weekly curd and pulses.
-// SOFT floors, Dec 2026 (PRIORITY_FLOORS), priced above everything else and in the owner's
-// order: hair nutrients (₹100,000 per 1% short) > every other RDA/AI (₹10,000) >
-// bulking protein (₹1,000).
+// SOFT goals, priced above everything else and in the owner's order (PRIORITY_FLOORS,
+// GUIDELINES): gut floors (₹1,000,000 per 1% short) > hair nutrients (₹100,000) >
+// every other RDA/AI and staying inside the kcal / protein / fat / fibre bands (₹10,000)
+// > bulking protein (₹1,000).
 // A hard dairy cap was tried first: the plan was infeasible below ~1,100 g/day
 // because the calories then have to come from atta, rice and
 // pulses, which break the fibre caps. So dairy is priced instead.
@@ -46,12 +47,12 @@ import { SLOTS } from '../lib/data/produce';
 import { FOODS, type FoodId } from '../lib/data/foods';
 import { NUTRIENTS, type NutrientInfo } from '../lib/data/nutrients';
 import type { NutrientKey } from '../lib/data/nutrient-keys';
-import { BUDGET, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, ATWATER, PLAN_RULES, PRIORITY_FLOORS } from '../lib/config';
+import { BUDGET, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, ATWATER, PLAN_RULES, PRIORITY_FLOORS, GUIDELINES } from '../lib/config';
 import { DEFAULT_PRICE_TABLE } from '../lib/data/prices';
 import { PANTRY_MONTHLY } from '../lib/data/nutrition-guide';
 
 const OFF = new Set((process.env.OFF ?? '').split(',').filter(Boolean));
-const MARGIN = 0.004; // stay 0.4% inside the kcal/protein bands so rounding can't push a day out
+const MARGIN = 0.004; // aim 0.4% inside the kcal/protein guideline bands so rounding can't push a day out
 const UPPER: Partial<Record<NutrientKey, number>> = Object.fromEntries(NUTRIENTS.filter((n) => n.ul).map((n) => [n.key, n.ul!]));
 /** Planned toward. Biotin is left out: 7 foods have no biotin value, so its total is unreliable (shown in the app). */
 export const TARGETS = NUTRIENTS.filter((n) => !n.infoOnly && n.key !== 'biotin');
@@ -178,21 +179,42 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
 
   {
     const days = DAYS.map((d) => dayExpr(d));
+    const T = GUIDELINES.dayTolerance;
+    // Soft ≥ / ≤ with a slack priced at GUIDELINES.bandWeight per 100% of `scaleBy`, and a hard ±T frame.
+    const softGe = (name: string, e: Coefs, lo: number, scaleBy = lo) => {
+      const sv = `gb_${name}_lo`;
+      con(new Map([...e, [sv, 1]]), '>=', lo);
+      con(e, '>=', lo - T * scaleBy);
+      add(priorityObj, sv, GUIDELINES.bandWeight / scaleBy);
+    };
+    const softLe = (name: string, e: Coefs, hi: number, scaleBy = hi) => {
+      const sv = `gb_${name}_hi`;
+      con(new Map([...e, [sv, -1]]), '<=', hi);
+      con(e, '<=', hi + T * scaleBy);
+      add(priorityObj, sv, GUIDELINES.bandWeight / scaleBy);
+    };
+    const band = (name: string, e: Coefs, lo: number | null, hi: number) => {
+      if (lo !== null) softGe(name, e, lo);
+      softLe(name, e, hi);
+    };
     const weekCost: Coefs = new Map();
     const weekKcal: Coefs = new Map();
     const weekFood = new Map<FoodId, Coefs>();
     const weekly: Partial<Record<NutrientKey, Coefs>> = {};
     for (const day of days) {
-      if (!OFF.has('kcal')) con(day.kcal, '>=', KCAL_RANGE[0] * (1 + MARGIN));
-      if (!OFF.has('kcal')) con(day.kcal, '<=', KCAL_RANGE[1] * (1 - MARGIN));
-      if (!OFF.has('protein')) con(day.n.protein, '>=', PROTEIN_RANGE[0] * (1 + MARGIN));
-      if (!OFF.has('protein')) con(day.n.protein, '<=', PROTEIN_RANGE[1] * (1 - MARGIN));
-      if (!OFF.has('fibre')) con(day.n.fiber, '<=', FIBRE_MAX - 0.3);
-      // fat within DAILY.fatEnergy of kcal: 9·fat − share·kcal within bounds
-      const fatLo = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[0] + 0.003)));
-      const fatHi = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[1] - 0.003)));
-      if (!OFF.has('fat')) con(fatLo, '>=', 0);
-      if (!OFF.has('fat')) con(fatHi, '<=', 0);
+      // Guidelines, not limits (GUIDELINES): a soft band plus a hard ±dayTolerance frame.
+      const di = days.indexOf(day);
+      if (!OFF.has('kcal')) band(`kcal${di}`, day.kcal, KCAL_RANGE[0] * (1 + MARGIN), KCAL_RANGE[1] * (1 - MARGIN));
+      if (!OFF.has('protein')) band(`protein${di}`, day.n.protein, PROTEIN_RANGE[0] * (1 + MARGIN), PROTEIN_RANGE[1] * (1 - MARGIN));
+      if (!OFF.has('fibre')) band(`fibre${di}`, day.n.fiber, null, FIBRE_MAX - 0.3);
+      // fat within DAILY.fatEnergy of kcal: 9·fat − share·kcal; the slack is in kcal, scaled to the day's guideline
+      if (!OFF.has('fat')) {
+        const kcalMid = (KCAL_RANGE[0] + KCAL_RANGE[1]) / 2;
+        const fatLo = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[0] + 0.003)));
+        const fatHi = sum(scale(day.n.fat, 9), scale(day.kcal, -(DAILY.fatEnergy[1] - 0.003)));
+        softGe(`fatlo${di}`, fatLo, 0, DAILY.fatEnergy[0] * kcalMid);
+        softLe(`fathi${di}`, fatHi, 0, DAILY.fatEnergy[1] * kcalMid);
+      }
       // saturated fat < 10% of kcal (Round 5)
       if (!OFF.has('sfa')) con(sum(scale(day.n.sfa, 9), scale(day.kcal, -(DAILY.satFatEnergyMax - 0.003))), '<=', 0);
       if (!OFF.has('caps') && day.grams.get('soyaChunks')) con(day.grams.get('soyaChunks')!, '<=', PLAN_RULES.soyaMaxG);
@@ -213,8 +235,8 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
       for (const [f, e] of day.grams) for (const [v, k] of e) add(weekFood.get(f) ?? (weekFood.set(f, new Map()), weekFood.get(f)!), v, k * foodKcal(f));
       for (const t of TARGETS) for (const [v, k] of day.n[t.key]) add((weekly[t.key] ??= new Map()), v, k / 7);
     }
-    // Priorities (Dec 2026, PRIORITY_FLOORS in lib/config.ts): gut floors are hard; hair,
-    // overall health and bulking are soft floors priced in that order.
+    // Priorities (Dec 2026, PRIORITY_FLOORS in lib/config.ts): gut, hair, overall health and
+    // bulking are soft floors priced in that order.
     if (!OFF.has('priority')) {
       const P = PRIORITY_FLOORS;
       const weekGrams = (foods: readonly FoodId[]) => {
@@ -222,15 +244,15 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
         for (const day of days) for (const f of foods) for (const [v, k] of day.grams.get(f) ?? []) add(e, v, k / 7);
         return e;
       };
-      for (const day of days) con(day.n.fiber, '>=', P.gut.fibreDayMinG);
-      con(weekGrams(['curd']), '>=', P.gut.curdAvgMinG);
-      con(weekGrams(P.gut.pulses as readonly FoodId[]), '>=', P.gut.pulsesAvgMinG);
       const protein = weekly.protein ?? sum(...days.map((d) => scale(d.n.protein, 1 / 7)));
       const soft = (name: string, e: Coefs, floor: number, w: number) => {
         const sv = `pf_${name}`;
         con(new Map([...e, [sv, 1]]), '>=', floor);
         add(priorityObj, sv, w / floor);
       };
+      days.forEach((day, di) => soft(`gut_fibre${di}`, day.n.fiber, P.gut.fibreDayMinG, P.weights.gut));
+      soft('gut_curd', weekGrams(['curd']), P.gut.curdAvgMinG, P.weights.gut);
+      soft('gut_pulses', weekGrams(P.gut.pulses as readonly FoodId[]), P.gut.pulsesAvgMinG, P.weights.gut);
       const hair = P.hair as Record<string, number>;
       for (const [k, floor] of Object.entries(hair)) soft(`hair_${k}`, k === 'protein' ? protein : weekly[k as NutrientKey]!, floor, P.weights.hair);
       for (const t of TARGETS) if (t.rda && !(t.key in hair)) soft(`overall_${t.key}`, weekly[t.key]!, t.rda, P.weights.overall);
@@ -294,13 +316,15 @@ async function solve(highs: Awaited<ReturnType<typeof highsLoader>>, cap: number
   const grams = new Map<string, number>();
   for (const v of vars) grams.set(`${v.meal.id}|${v.key}`, Math.round(value(v.name)) * v.step);
   const evalE = (e: Coefs) => [...e].reduce((t, [v, k]) => t + k * Math.round(value(v)), 0);
-  const missed = [...priorityObj.keys()].filter((v) => value(v) > 1e-6).map((v) => v.slice(3));
+  const missed = [...priorityObj.keys()].filter((v) => v.startsWith('pf_') && value(v) > 1e-6).map((v) => v.slice(3));
+  const outside = [...priorityObj.keys()].filter((v) => v.startsWith('gb_') && value(v) > 1e-6).map((v) => v.slice(3));
   const monthlyCost = evalE(weeklyExpr.cost) + PANTRY_MONTHLY;
   const weekly = Object.fromEntries(Object.entries(weeklyExpr.weekly).map(([k, e]) => [k, evalE(e!)])) as Partial<Record<NutrientKey, number>>;
   console.log(
     `${r.Status} in ${((Date.now() - t0) / 1000).toFixed(0)} s; shortfall score ${evalE(adequacy).toFixed(1)}, milk + curd ${Math.round(evalE(dairyObj) / DAYS.length)} g/day, ₹${Math.round(monthlyCost)}/month`,
   );
   if (missed.length) console.log(`priority floors not fully met: ${missed.join(', ')}`);
+  if (outside.length) console.log(`days outside a guideline band (within ±${GUIDELINES.dayTolerance * 100}%): ${outside.join(', ')}`);
   return { grams, status: r.Status, monthlyCost, weekly };
 }
 

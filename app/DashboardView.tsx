@@ -52,9 +52,9 @@ function Dashboard({ today }: { today: string }) {
   const day = plan.days.find((d) => d.day === dayName(today))!;
 
   const stats = [
-    { label: 'Calories', value: roundKcal(day.totals.kcal).toLocaleString('en-IN'), unit: 'kcal', icon: Flame, sub: `target ${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}` },
-    { label: 'Protein', value: Math.round(day.totals.protein), unit: 'g', icon: Beef, sub: `target ${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g` },
-    { label: 'Fibre', value: Math.round(day.totals.fiber), unit: 'g', icon: Wheat, sub: `cap ${FIBRE_MAX} g` },
+    { label: 'Calories', value: roundKcal(day.totals.kcal).toLocaleString('en-IN'), unit: 'kcal', icon: Flame, sub: `guide ${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}` },
+    { label: 'Protein', value: Math.round(day.totals.protein), unit: 'g', icon: Beef, sub: `guide ${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g` },
+    { label: 'Fibre', value: Math.round(day.totals.fiber), unit: 'g', icon: Wheat, sub: `guide ≤ ${FIBRE_MAX} g` },
     { label: 'Program', value: `Wk ${week}`, icon: CalendarCheck2, sub: `gain ${DAILY.gainPerMonth[0]}–${DAILY.gainPerMonth[1]} kg a month` },
   ];
 
@@ -216,7 +216,7 @@ function Meter({ label, value, target, pct }: { label: string; value: string; ta
         <span className="font-semibold text-ink">
           {label} <span className="font-bold text-accent">{value}</span>
         </span>
-        <span className="truncate text-xs text-muted">target {target}</span>
+        <span className="truncate text-xs text-muted">guide {target}</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="presentation">
         <div className="h-full origin-left rounded-full bg-linear-to-r from-accent to-lime" style={{ transform: `scaleX(${pct / 100})` }} />

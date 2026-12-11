@@ -1,11 +1,12 @@
-// Hard rules from docs/brief.md §2, §3, §8 and docs/brief-round2.md. Run: npm test
+// Rules from docs/brief.md §2, §3, §8 and docs/brief-round2.md. Dec 2026 (owner): calorie and macro
+// targets are guidelines (GUIDELINES in lib/config.ts), checked with their tolerance. Run: npm test
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { MEAL_PLAN, WEEKDAYS, DAYS, buildWeek, planDinners, mealsForDay, itemKey, type Meal } from '../lib/data/meal-plans';
 import { FOODS, FOOD_IDS, type FoodId } from '../lib/data/foods';
 import { DEFAULT_PRICE_TABLE } from '../lib/data/prices';
-import { BUDGET, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, DAILY, PLAN_RULES, PRIORITY_FLOORS } from '../lib/config';
+import { BUDGET, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, DAILY, PLAN_RULES, PRIORITY_FLOORS, GUIDELINES, DIET, FLEXIBILITY, withinGuideline } from '../lib/config';
 import { atwaterKcal, itemsNutrients, itemsCost } from '../lib/nutrition';
 import { computePlan, storageAdvice } from '../lib/meal-plans';
 import { PANTRY_MONTHLY, FOOD_SAFETY } from '../lib/data/nutrition-guide';
@@ -75,12 +76,12 @@ describe('priorities: gut > hair > overall health > bulking (PRIORITY_FLOORS)', 
   const P = PRIORITY_FLOORS;
   const hair = P.hair as Record<string, number>;
   const avg = (k: string) => (plan.weeklyAverage as Record<string, number>)[k];
-  it('gut (hard): fibre every day, curd and pulses at their floors', () => {
-    for (const d of plan.days) assert.ok(d.totals.fiber >= P.gut.fibreDayMinG - 0.005, `${d.day}: fibre ${d.totals.fiber.toFixed(1)} g`);
-    assert.ok(avgGrams(['curd']) >= P.gut.curdAvgMinG - 0.5, `curd ${avgGrams(['curd']).toFixed(0)} g/day`);
-    assert.ok(avgGrams(P.gut.pulses) >= P.gut.pulsesAvgMinG - 0.5, `pulses ${avgGrams(P.gut.pulses).toFixed(0)} g/day`);
+  // All floors are soft (Dec 2026, flexible guidelines): small misses (≤ 3%) are accepted.
+  it('gut: fibre every day, curd and pulses within 3% of their floors', () => {
+    for (const d of plan.days) assert.ok(d.totals.fiber >= P.gut.fibreDayMinG * 0.97, `${d.day}: fibre ${d.totals.fiber.toFixed(1)} g`);
+    assert.ok(avgGrams(['curd']) >= P.gut.curdAvgMinG * 0.97, `curd ${avgGrams(['curd']).toFixed(0)} g/day`);
+    assert.ok(avgGrams(P.gut.pulses) >= P.gut.pulsesAvgMinG * 0.97, `pulses ${avgGrams(P.gut.pulses).toFixed(0)} g/day`);
   });
-  // Soft floors: the owner accepted small misses (≤ 3%) under the 2,600 kcal cap (Dec 2026).
   it('hair: every hair nutrient within 3% of its floor', () => {
     for (const [k, floor] of Object.entries(hair)) assert.ok(avg(k) >= floor * 0.97, `${k}: ${avg(k)} < 97% of ${floor}`);
   });
@@ -96,8 +97,9 @@ describe('priorities: gut > hair > overall health > bulking (PRIORITY_FLOORS)', 
 });
 
 describe('the plan', () => {
-  it('is vegetarian + eggs: no meat or fish; eggs only in Meal 1, 3 a day', () => {
+  it('is vegetarian + eggs (DIET, the one fixed rule): no meat or fish; eggs only in Meal 1, 3 a day', () => {
     const foods = new Set<string>(buildWeek().flatMap((d) => d.meals.flatMap((m) => m.meal.items.map((i) => i.food))));
+    for (const id of FOOD_IDS) assert.ok((DIET.allowedCategories as readonly string[]).includes(FOODS[id].category), `${id}: ${FOODS[id].category} is outside ${DIET.pattern}`);
     for (const banned of ['chicken', 'fish']) {
       assert.ok(!foods.has(banned), `a meal contains ${banned}`);
       assert.ok(!(banned in FOODS), `${banned} is still in the food table`);
@@ -139,20 +141,38 @@ describe('the plan', () => {
     for (const d of plan.days.filter((x) => !x.isWeekend)) assert.ok(d.morningMinutes <= MORNING_MAX_MIN, `${d.day}: ${d.morningMinutes} min`);
   });
 
-  it('every day hits the calorie and protein bands and stays under the fibre cap', () => {
+  it(`every day is within ±${GUIDELINES.dayTolerance * 100}% of the calorie, protein and fibre guidelines, with adequate protein`, () => {
     for (const d of plan.days) {
       const t = d.totals;
-      assert.ok(t.kcal >= KCAL_RANGE[0] && t.kcal <= KCAL_RANGE[1], `${d.day}: ${Math.round(t.kcal)} kcal outside ${KCAL_RANGE}`);
-      assert.ok(t.protein >= PROTEIN_RANGE[0] && t.protein <= PROTEIN_RANGE[1], `${d.day}: ${t.protein.toFixed(1)} g protein outside ${PROTEIN_RANGE}`);
-      assert.ok(t.fiber <= FIBRE_MAX, `${d.day}: ${t.fiber.toFixed(1)} g fibre > ${FIBRE_MAX}`);
+      assert.ok(withinGuideline(t.kcal, ...KCAL_RANGE), `${d.day}: ${Math.round(t.kcal)} kcal far from ${KCAL_RANGE}`);
+      assert.ok(withinGuideline(t.protein, ...PROTEIN_RANGE), `${d.day}: ${t.protein.toFixed(1)} g protein far from ${PROTEIN_RANGE}`);
+      assert.ok(t.protein >= GUIDELINES.proteinMinG, `${d.day}: ${t.protein.toFixed(1)} g protein < ${GUIDELINES.proteinMinG} g`);
+      assert.ok(withinGuideline(t.fiber, null, FIBRE_MAX), `${d.day}: ${t.fiber.toFixed(1)} g fibre far above ${FIBRE_MAX}`);
     }
   });
 
-  it(`fat is ${DAILY.fatEnergy[0] * 100}–${DAILY.fatEnergy[1] * 100}% of energy every day`, () => {
+  it(`the week averages within ±${GUIDELINES.weekTolerance * 100}% of the calorie and protein guidelines`, () => {
+    const avg = (f: (d: (typeof plan.days)[number]) => number) => plan.days.reduce((s, d) => s + f(d), 0) / plan.days.length;
+    const kcal = avg((d) => d.totals.kcal);
+    const protein = avg((d) => d.totals.protein);
+    assert.ok(withinGuideline(kcal, ...KCAL_RANGE, GUIDELINES.weekTolerance), `week ${Math.round(kcal)} kcal`);
+    assert.ok(withinGuideline(protein, ...PROTEIN_RANGE, GUIDELINES.weekTolerance), `week ${protein.toFixed(1)} g protein`);
+  });
+
+  it(`fat is within ±${GUIDELINES.dayTolerance * 100}% of the ${DAILY.fatEnergy[0] * 100}–${DAILY.fatEnergy[1] * 100}% of energy guideline every day`, () => {
     for (const d of plan.days) {
       const share = (d.totals.fat * 9) / d.totals.kcal;
-      assert.ok(share >= DAILY.fatEnergy[0] && share <= DAILY.fatEnergy[1], `${d.day}: fat ${(share * 100).toFixed(1)}%`);
+      assert.ok(withinGuideline(share, ...DAILY.fatEnergy), `${d.day}: fat ${(share * 100).toFixed(1)}%`);
     }
+  });
+
+  it('flexibility rules are stated and match the guidelines', () => {
+    const titles = FLEXIBILITY.rules.map((r) => r.title.toLowerCase()).join(' | ');
+    for (const word of ['swap', 'portion', 'out', 'treat', 'mix', 'guide']) assert.ok(titles.includes(word), `no flexibility rule about "${word}"`);
+    const text = FLEXIBILITY.rules.map((r) => r.body).join(' ');
+    assert.ok(text.includes(`${FLEXIBILITY.portionSwingPct}%`) && text.includes(`${FLEXIBILITY.treatKcalSharePct}%`) && text.includes(`${GUIDELINES.dayTolerance * 100}%`));
+    assert.ok(text.includes(`${FLEXIBILITY.outsideMealsPerWeek} meals`) && text.includes(`${GUIDELINES.proteinMinG} g`));
+    assert.ok(/no meat or fish/i.test(text), 'eating out must keep the diet pattern');
   });
 
   it(`saturated fat is under ${DAILY.satFatEnergyMax * 100}% of energy every day, and trans fat (where the tables have it) under 1%`, () => {
@@ -426,7 +446,7 @@ describe('food data provenance', () => {
     }
   });
 
-  it('daily targets match the brief (kcal 2550–2600, protein 110–125 g, fibre ≤ 50 g)', () => {
+  it('daily guidelines match the brief (kcal 2550–2600, protein 110–125 g, fibre ≤ 50 g)', () => {
     assert.deepEqual([KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX], [[2550, 2600], [110, 125], 50]);
   });
 

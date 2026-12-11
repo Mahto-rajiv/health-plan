@@ -37,6 +37,6 @@ for (const p of plans) {
     `| ${r('kcal')} | ${r('protein')} | ${r('fiber')} | ${Math.round(Math.min(...fat))}–${Math.round(Math.max(...fat))} | ${fatLimits(p).satPct.toFixed(1)}, ${fatLimits(p).satPctMaxDay.toFixed(1)} | ${Math.round(p.dairyPerDay)} | ${Math.round((dairyProtein / protein) * 100)} | ${Math.max(...morning)} | ${Math.round(p.monthlyCost).toLocaleString('en-IN')} | ${below.join('; ') || '—'} | ${star.join('; ') || '—'} |`,
   );
 }
-lines.push('', `Daily targets: ${KCAL_RANGE.join('–')} kcal, ${PROTEIN_RANGE.join('–')} g protein, fibre ≤ ${FIBRE_MAX} g.`, '');
+lines.push('', `Daily guidelines (±10% on a day is fine): ${KCAL_RANGE.join('–')} kcal, ${PROTEIN_RANGE.join('–')} g protein, fibre ≤ ${FIBRE_MAX} g.`, '');
 writeFileSync('docs/plan-report.md', lines.join('\n'));
 console.log(lines.join('\n'));

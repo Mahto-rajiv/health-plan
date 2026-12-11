@@ -1,8 +1,8 @@
 import type { RefId } from './references';
 import { BUDGET } from '../config';
 
-// ─── Daily targets ────────────────────────────────────────────────────────────
-// Energy: the daily targets are estimates. Four lifting sessions a week add
+// ─── Daily guidelines ─────────────────────────────────────────────────────────
+// Energy: the daily targets are estimates and guidelines, not limits (GUIDELINES in lib/config.ts). Four lifting sessions a week add
 // roughly 100–200 kcal a day on average. The weekly weigh-in shows whether a
 // target is right. The targets live in lib/config.ts.
 
@@ -64,7 +64,7 @@ export const ENERGY_NOTE =
   'Calories are calculated from the macros: 4 kcal per g of protein and of available carbohydrate, 9 per g of fat, and 2 per g of fibre (the FAO factor for fibre in mixed diets). Meal and day totals therefore always add up. Food-table values differ by a few percent for some foods; real food varies more than that.';
 
 export const ENERGY_MATH = [
-  { label: 'Daily target (slow gain)', value: '2,550–2,600 kcal' },
+  { label: 'Daily guideline (slow gain)', value: '2,550–2,600 kcal (±10% on a day is fine)' },
 ];
 
 // ─── Weight-gain rules (static; the app stores no weights) ───────────────────

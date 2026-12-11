@@ -1,5 +1,18 @@
 # Progress
 
+## Flexible guidelines (11 Dec 2026)
+
+### Owner's request
+- Rules fully flexible, not strict: food swaps, variable portions, outside food, occasional treats and alternative meal combinations are all fine. The one fixed rule: vegetarian + eggs.
+- Calorie and macro targets are guidelines, not hard constraints. Priorities: adequate protein, nutritional balance, sustainability, real-world convenience.
+
+### Done
+- `lib/config.ts`: `DIET` (vegetarian + eggs, allowed grocery categories), `GUIDELINES` (±10% a day, ±5% over the week, protein ≥ 100 g on most days), `FLEXIBILITY` (swaps, ±20% portions, ~3 meals out a week, treats ≤ ~10% of weekly kcal, mix-and-match meals) and `withinGuideline()`. Gut floors are now soft (highest weight), like hair, overall health and bulking.
+- Solver: the kcal, protein, fat and fibre bands are soft goals (₹1,000,000 per 100% outside) inside a hard ±10% frame. Hard rules left: upper limits, saturated fat < 10%, budget, portion ranges, soya, dairy backstop, variety.
+- Tests: daily guidelines checked with the ±10% tolerance, the week within ±5%, protein ≥ 100 g every planned day, every food inside `DIET`, flexibility rules consistent with the config. 82/82 pass.
+- UI: "target" → "guide"; day totals turn amber only beyond ±10%; new "Flexible by design" card on the Nutrition page; "no other snacks" removed.
+- Quantities unchanged: a 300 s re-solve under the new rules hit its time limit with a worse plan (3 floors missed vs 1), so the committed amounts, which already sit inside every guideline, were kept.
+
 ## Split routine (16 Nov 2026): branch `split-routine`, not pushed
 
 ### Owner's request

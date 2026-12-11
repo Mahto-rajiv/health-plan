@@ -6,7 +6,7 @@ import { ShoppingBasket, CalendarDays, Wallet, Scale, Printer, ShieldCheck } fro
 import { ingredientValues, type ComputedPlan } from '@/lib/meal-plans';
 import { DAYS, type DayName } from '@/lib/data/meal-plans';
 import { BUDGET_NOTES, PANTRY_MONTHLY, FOOD_SAFETY } from '@/lib/data/nutrition-guide';
-import { BUDGET, BUDGET_LABEL, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, budgetStatus } from '@/lib/config';
+import { BUDGET, BUDGET_LABEL, DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX, budgetStatus, withinGuideline } from '@/lib/config';
 import { PRICES_AS_OF } from '@/lib/data/prices';
 import { useToday } from '@/lib/hooks';
 import { usePlan, usePrices } from '@/lib/plan-hooks';
@@ -162,16 +162,16 @@ function DayTotals({
 }) {
   const fatPct = ((totals.fat * 9) / totals.kcal) * 100;
   const rows = [
-    { label: 'Calories', value: `${roundKcal(totals.kcal)}`, target: `${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}`, ok: totals.kcal >= KCAL_RANGE[0] && totals.kcal <= KCAL_RANGE[1], frac: totals.kcal / KCAL_RANGE[1] },
-    { label: 'Protein', value: `${Math.round(totals.protein)} g`, target: `${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g`, ok: totals.protein >= PROTEIN_RANGE[0] && totals.protein <= PROTEIN_RANGE[1], frac: totals.protein / PROTEIN_RANGE[1] },
-    { label: 'Fibre', value: `${Math.round(totals.fiber)} g`, target: `≤ ${FIBRE_MAX} g`, ok: totals.fiber <= FIBRE_MAX, frac: totals.fiber / FIBRE_MAX },
-    { label: 'Fat', value: `${Math.round(totals.fat)} g (${Math.round(fatPct)}%)`, target: `${DAILY.fatEnergy[0] * 100}–${DAILY.fatEnergy[1] * 100}% of energy`, ok: fatPct >= DAILY.fatEnergy[0] * 100 - 1 && fatPct <= DAILY.fatEnergy[1] * 100 + 1, frac: fatPct / (DAILY.fatEnergy[1] * 100) },
+    { label: 'Calories', value: `${roundKcal(totals.kcal)}`, target: `${KCAL_RANGE[0].toLocaleString('en-IN')}–${KCAL_RANGE[1].toLocaleString('en-IN')}`, ok: withinGuideline(totals.kcal, ...KCAL_RANGE), frac: totals.kcal / KCAL_RANGE[1] },
+    { label: 'Protein', value: `${Math.round(totals.protein)} g`, target: `${Math.round(PROTEIN_RANGE[0])}–${Math.round(PROTEIN_RANGE[1])} g`, ok: withinGuideline(totals.protein, ...PROTEIN_RANGE), frac: totals.protein / PROTEIN_RANGE[1] },
+    { label: 'Fibre', value: `${Math.round(totals.fiber)} g`, target: `≤ ${FIBRE_MAX} g`, ok: withinGuideline(totals.fiber, null, FIBRE_MAX), frac: totals.fiber / FIBRE_MAX },
+    { label: 'Fat', value: `${Math.round(totals.fat)} g (${Math.round(fatPct)}%)`, target: `${DAILY.fatEnergy[0] * 100}–${DAILY.fatEnergy[1] * 100}% of energy`, ok: withinGuideline(fatPct, DAILY.fatEnergy[0] * 100, DAILY.fatEnergy[1] * 100), frac: fatPct / (DAILY.fatEnergy[1] * 100) },
     { label: 'Carbs (available)', value: `${Math.round(totals.carbs)} g`, target: 'the rest', ok: true, frac: undefined as number | undefined },
   ];
   return (
     <Card as="div" className="fade-in p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-bold tracking-tight text-ink">Day total vs daily target</h3>
+        <h3 className="text-sm font-bold tracking-tight text-ink">Day total vs daily guideline</h3>
         <p className="tabular text-xs text-muted">
           {weekend ? `~${minutes} min hands-on cooking` : `~${morning} min hands-on before you leave · ~${minutes} min cooking in all (most of it the evening before)`}
         </p>
@@ -189,7 +189,7 @@ function DayTotals({
                 />
               </div>
             )}
-            <dd className="mt-1 text-[11px] text-muted">target {r.target}</dd>
+            <dd className="mt-1 text-[11px] text-muted">guide {r.target}</dd>
           </div>
         ))}
       </dl>
@@ -208,7 +208,7 @@ function GroceryView({ plan }: { plan: ComputedPlan }) {
         <CardHeader
           title="Budget"
           icon={<Wallet size={18} />}
-          description={`${formatINR(BUDGET.max)} a month is the ceiling, not a target. The plan is built in this order: safety and the hard rules first, then vitamins and minerals, then less dairy, and only then the lowest cost. No average need (EAR) is given up to save money; a ★ nutrient’s RDA only if closing each 1% of the gap would cost over ₹300 a month. It is held to ${formatINR(BUDGET.planningMax)} at the default prices, leaving 10% for prices that are higher than estimated. Food only, no supplements. Prices are estimates (${PRICES_AS_OF}).`}
+          description={`${formatINR(BUDGET.max)} a month is the ceiling, not a target. The plan is built in this order: food safety first, then vitamins, minerals and the calorie and protein guidelines, then less dairy, and only then the lowest cost. No average need (EAR) is given up to save money; a ★ nutrient’s RDA only if closing each 1% of the gap would cost over ₹300 a month. It is held to ${formatINR(BUDGET.planningMax)} at the default prices, leaving 10% for prices that are higher than estimated. Food only, no supplements. Prices are estimates (${PRICES_AS_OF}).`}
         />
         <div className="tabular grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>

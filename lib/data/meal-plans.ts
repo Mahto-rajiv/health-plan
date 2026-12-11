@@ -6,7 +6,8 @@ import { QUANTITIES } from './plan-quantities.generated';
 
 // ─── Meal structure ──────────────────────────────────────────────────────────
 // Nov 2026 (owner): the gym moved to the morning, every day.
-// • A pre-workout banana before the gym, then 4 meals. No other snacks. On a
+// • A pre-workout banana before the gym, then 4 meals (the default week; FLEXIBILITY
+//   in lib/config.ts allows swaps, eating out and treats around it). On a
 //   rest day the banana is eaten with Meal 1, so every day has the same food.
 // • Meal 1 is identical Monday–Sunday. ≤ 10 min to make; eaten after the gym
 //   (the post-workout meal) and before leaving.

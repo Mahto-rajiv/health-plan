@@ -150,9 +150,9 @@ export function NutrientAudit({ plan }: { plan: ComputedPlan }) {
           </li>
           {(below.length > 0 || starShort.length > 0) && (
             <li>
-              Why gaps remain: the solver closes as much of every gap as the hard limits allow (the daily calorie, protein and fibre
-              limits, the upper limits, the dairy and variety rules) and prices every 1% of an average need at ₹1,000 a month, so a gap below the average need is never a saving. The foods richest
-              in B6, B1 and vitamin E per calorie are vegetables, seeds and nuts, and the fibre cap limits how much of them fits.
+              Why gaps remain: the solver closes as much of every gap as the guidelines and safety limits allow (the daily calorie, protein and fibre
+              guidelines, the upper limits, the dairy and variety rules) and prices every 1% of an average need at ₹1,000 a month, so a gap below the average need is never a saving. The foods richest
+              in B6, B1 and vitamin E per calorie are vegetables, seeds and nuts, and the fibre guideline limits how much of them fits.
             </li>
           )}
           <li>Biotin isn’t planned: 7 foods (oats, soya chunks, oil, ghee, kabuli chana, pumpkin seeds, tofu) have no biotin value in either table, so its total is too low by an unknown amount. Biotin deficiency is rare.</li>

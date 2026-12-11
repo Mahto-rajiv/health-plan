@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Calculator, Clock, Droplets, Pill, Scale, Sprout, TrendingUp, Salad } from 'lucide-react';
+import { Calculator, Clock, Droplets, Pill, Scale, Sprout, TrendingUp, Salad, Shuffle } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Callout } from '@/components/ui/Callout';
@@ -7,7 +7,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { References } from '@/components/References';
 import { ENERGY_MATH, ENERGY_NOTE, GAIN_RULES, GUT, HYDRATION, SUPPLEMENTS, TARGETS, TRAINING_DAY } from '@/lib/data/nutrition-guide';
 import { MEAL_SLOTS, type MealSlot } from '@/lib/data/meal-plans';
-import { DAILY, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX } from '@/lib/config';
+import { DAILY, DIET, FLEXIBILITY, GUIDELINES, KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX } from '@/lib/config';
 
 export const metadata: Metadata = { title: 'Nutrition' };
 
@@ -18,15 +18,15 @@ export default function NutritionPage() {
         icon={Salad}
         tone="nutri"
         title="Nutrition"
-        description="Your daily targets, and how to adjust them."
+        description="Your daily guidelines, and how flexible they are."
         actions={<ButtonLink href="/meal-plans" variant="secondary" className="border-transparent">Open meal plans</ButtonLink>}
       />
 
       <div className="stagger space-y-5">
         <section aria-labelledby="targets" className="space-y-3">
-          <h2 id="targets" className="sr-only">Daily targets</h2>
+          <h2 id="targets" className="sr-only">Daily guidelines</h2>
           <Card as="div" className="bg-linear-to-br from-surface to-accent-soft/50 p-4 sm:p-5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted">Daily targets</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted">Daily guidelines</div>
             <div className="font-display tabular mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
               {KCAL_RANGE[0].toLocaleString('en-IN')}–{KCAL_RANGE[1].toLocaleString('en-IN')}
               <span className="ml-1 text-sm font-normal text-muted">kcal</span>
@@ -34,7 +34,10 @@ export default function NutritionPage() {
             <div className="tabular mt-1 text-sm text-ink-2">
               Protein {Math.round(PROTEIN_RANGE[0])}–{Math.round(PROTEIN_RANGE[1])} g · fibre ≤ {FIBRE_MAX} g
             </div>
-            <p className="mt-2 text-xs text-muted">Slow gain of {DAILY.gainPerMonth[0]}–{DAILY.gainPerMonth[1]} kg a month.</p>
+            <p className="mt-2 text-xs text-muted">
+              Slow gain of {DAILY.gainPerMonth[0]}–{DAILY.gainPerMonth[1]} kg a month. Guidelines, not limits: within ~{GUIDELINES.dayTolerance * 100}% on a day is on
+              track; aim for at least {GUIDELINES.proteinMinG} g protein on most days. {DIET.pattern}.
+            </p>
           </Card>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             {TARGETS.map((t) => (
@@ -49,6 +52,22 @@ export default function NutritionPage() {
             These are ranges, not exact figures: food labels, portions and your metabolism all vary by 10% or more.
           </Callout>
         </section>
+
+        <Card>
+          <CardHeader
+            title="Flexible by design"
+            icon={<Shuffle size={18} />}
+            description={`The plan is a default week, not a rulebook. Adequate protein, a balanced week and habits you can keep matter more than exact numbers. The one fixed rule: ${DIET.pattern.toLowerCase()}.`}
+          />
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {FLEXIBILITY.rules.map((r) => (
+              <li key={r.title} className="rounded-xl bg-surface-2 p-3 text-sm ring-1 ring-line/60">
+                <div className="font-medium text-ink">{r.title}</div>
+                <p className="mt-1 text-ink-2">{r.body}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
 
         <div className="grid gap-5 lg:grid-cols-2">
           <Card>
@@ -84,7 +103,7 @@ export default function NutritionPage() {
         </div>
 
         <Card>
-          <CardHeader title="Meal timing" icon={<Clock size={18} />} description="Gym in the morning: a banana before, Meal 1 after, then the office day. Four meals and the banana, no other snacks." />
+          <CardHeader title="Meal timing" icon={<Clock size={18} />} description="Gym in the morning: a banana before, Meal 1 after, then the office day. Four meals and the banana by default; a snack, treat or meal out fits around them." />
           <ul className="divide-y divide-line sm:hidden">
             {([0, 1, 2, 3, 4] as MealSlot[]).map((s) => (
               <li key={s} className="py-3 text-sm">
