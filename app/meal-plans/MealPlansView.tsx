@@ -173,7 +173,7 @@ function DayTotals({
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-sm font-bold tracking-tight text-ink">Day total vs daily guideline</h3>
         <p className="tabular text-xs text-muted">
-          {weekend ? `~${minutes} min hands-on cooking` : `~${morning} min hands-on before you leave · ~${minutes} min cooking in all (most of it the evening before)`}
+          {weekend ? `~${minutes} min hands-on cooking` : `~${morning} min hands-on for you before leaving · ~${minutes} min cooking in all (lunch cooked fresh that morning)`}
         </p>
       </div>
       <dl className="tabular grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">

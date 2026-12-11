@@ -24,7 +24,7 @@ export function CookingCardsView() {
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink">Dinner cooking cards</h1>
         <p className="text-sm text-muted">
-          {MEAL_PLAN.name}. Quantities are for one portion (raw weights); multiply for the family. At most 2 pots.
+          {MEAL_PLAN.name}. Quantities are for one portion (raw weights); multiply for the family.
         </p>
       </header>
       <div className="stagger grid gap-4 md:grid-cols-2 print:block">

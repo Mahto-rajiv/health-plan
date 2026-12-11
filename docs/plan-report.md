@@ -4,6 +4,6 @@ Generated 2026-12-11 by `npm run plans:report` at default prices. Per day: range
 
 | kcal | Protein g | Fibre g | Fat % | Sat fat % (avg, max day) | Milk+curd g/day | Dairy % of protein | Morning min (weekdays) | ₹/month | Below EAR (weekly avg) | ★ below RDA/AI |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 2580–2589 | 122–124 | 50–50 | 28–32 | 9.5, 9.7 | 853 | 26 | 14 | 5,647 | — | Vitamin A 914/1,000 µg; Vitamin E 15/15 mg |
+| 2636–2738 | 118–139 | 50–50 | 28–34 | 9.5, 9.7 | 806 | 23 | 13 | 5,705 | — | Vitamin A 998/1,000 µg |
 
-Daily guidelines (±10% on a day is fine): 2550–2600 kcal, 110–125 g protein, fibre ≤ 50 g.
+Daily guidelines (±10% on a day is fine): 2550–2750 kcal, 110–140 g protein, fibre ≤ 50 g.

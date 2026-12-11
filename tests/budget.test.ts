@@ -8,7 +8,7 @@ describe('budget labels', () => {
   it('derive from the single BUDGET constant', () => {
     // Round 2: one ceiling (₹6,000), no lower target.
     assert.equal(BUDGET.max, 6000);
-    assert.ok(BUDGET.planningMax < BUDGET.max);
+    assert.ok(BUDGET.planningMax <= BUDGET.max);
     assert.equal(budgetStatus(1000), 'within');
     assert.equal(budgetStatus(BUDGET.max), 'within');
     assert.equal(budgetStatus(BUDGET.max + 1), 'over');
@@ -27,7 +27,7 @@ describe('budget labels', () => {
     for (const d of ['app', 'components', 'lib']) walk(d);
     // Budget amounts written as text (₹3,000, 4,000, ₹4,500 …) outside lib/config.ts.
     const re = /₹\s?[3-6],?000|₹\s?4,?500|BUDGET_(MIN|MAX)\b/;
-    const offenders = files.filter((f) => !f.endsWith('lib/config.ts') && re.test(readFileSync(f, 'utf8')));
+    const offenders = files.filter((f) => !f.endsWith('lib/config.ts') && !f.endsWith('.generated.ts') && re.test(readFileSync(f, 'utf8')));
     assert.deepEqual(offenders, []);
   });
 });

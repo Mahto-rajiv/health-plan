@@ -14,8 +14,8 @@ import { QUANTITIES } from './plan-quantities.generated';
 // • Meal 2 (weekdays) is the office lunch at ~1 PM, eaten COLD: it travels
 //   ~2 h in an insulated bag with a frozen bottle, then waits in the office
 //   fridge. No rice, no cooked dal or gravy, nothing that needs reheating.
-// • Meal 3 is identical Monday–Friday: an evening meal at the office. No
-//   cooking. Saturday and Sunday have their own.
+// • Meal 3 is identical Monday–Friday: an evening meal at the office, eaten cold
+//   (no microwave). It may be cooked (Dec 2026). Saturday and Sunday have their own.
 // • Meal 4 is dinner at home.
 // • "Identical" means the same foods and amounts.
 // The structure is enforced in code by buildWeek() and tested in
@@ -73,7 +73,7 @@ export interface Meal {
   activeMin: number;
   /** Start to plate, including soaking-free waiting such as pressure cooking. */
   totalMin: number;
-  /** Pots and pans used (the brief allows at most 2). */
+  /** Pots and pans used (informational; no limit since Dec 2026, family cooks). */
   pots: number;
   /** How to make it taste good without changing foods or amounts. */
   flavour: string;
@@ -87,7 +87,7 @@ export interface Meal {
   requiresReheat: boolean;
   /** Office meals: when the food is made. */
   madeWhen?: 'morning' | 'night-before';
-  /** Office meals: hands-on minutes on the morning itself (packing). Weekday mornings must stay short. */
+  /** Office meals: YOUR hands-on minutes on the morning itself (packing; cooking by family is not counted). */
   morningMin?: number;
   /** Something to do the day before (soaking, boiling potatoes). */
   dayBefore?: string;
@@ -124,19 +124,19 @@ export const MEAL_SLOTS: Record<MealSlot, { name: string; weekday: string; weeke
     name: 'Meal 2 · Office lunch',
     weekday: '~1:00 PM (office, eaten cold)',
     weekend: '~1:30 PM',
-    role: 'Weekdays: packed cold with a frozen bottle, refrigerated on arrival. No rice, dal, gravy or reheating. Varies by day.',
+    role: 'Weekdays: cooked fresh that morning, cooled, packed with a frozen bottle and refrigerated on arrival. No microwave at the office, so no rice, dal, gravy or reheating. Varies by day.',
   },
   3: {
     name: 'Meal 3 · Evening',
     weekday: 'Late afternoon (office)',
     weekend: '~5:00 PM',
-    role: 'Same Mon–Fri, no cooking. Saturday and Sunday each have their own.',
+    role: 'Same Mon–Fri, eaten cold; may be cooked the night before or that morning. Saturday and Sunday each have their own.',
   },
   4: {
     name: 'Meal 4 · Dinner',
     weekday: 'At home, in the evening',
     weekend: 'Evening',
-    role: 'Cooked fresh at home, at most 2 pots.',
+    role: 'Cooked fresh at home.',
   },
 };
 
@@ -147,12 +147,12 @@ const meal = (m: Meal): Meal => m;
 const COLD_PACK =
   'Morning: straight from the fridge into the insulated bag, between the frozen bottle and an ice pack; into the office fridge on arrival. If there is no fridge space, eat it by ~12:30 PM.';
 
-// Weekday lunches are cooked the evening before (with or after dinner) and kept
-// in the fridge, so the only morning work is Meal 1 and ~3 minutes of packing.
-// USDA FSIS: refrigerate cooked food within 2 hours; leftovers keep 3–4 days.
-// These are eaten the next day.
-const OVERNIGHT = 'Cool on a plate for 10–15 minutes, box it and put it in the fridge (within 2 hours of cooking). Eat it the next day, not later.';
-const MORNING_PACK = 'Morning (about 3 minutes): pack the box straight from the fridge with a box of curd and the frozen bottle.';
+// Dec 2026 (owner): weekday lunches are cooked fresh the same morning (family
+// cooking at home), so your own morning work is Meal 1 and ~3 minutes of packing.
+// Hot food sealed in a box stays warm for hours, so it must cool before boxing.
+// USDA FSIS: keep cold food at or below 5 °C; two cold sources in the bag.
+const SAME_MORNING = 'Cooked fresh the same morning: cool it on a plate for about 15 minutes before boxing (hot food sealed in a box stays warm for hours).';
+const MORNING_PACK = 'Then (about 3 minutes): pack the box with a box of curd, the frozen bottle and an ice pack.';
 
 // Curd review (owner, Nov 2026): curd was in Meals 2, 3 and 4 every weekday. The
 // total (~550–650 g/day) is set by nutrition, not by the menus: curd is the only
@@ -173,7 +173,7 @@ const MORNING_PACK = 'Morning (about 3 minutes): pack the box straight from the 
 const OFFICE_CURD = { food: 'curd', g: 225, range: [100, 400], note: 'in its own leak-proof box' } as const;
 const PEANUT_CHUTNEY = { food: 'peanuts', g: 15, range: [10, 25], note: 'dry-roasted, ground into a green chutney' } as const;
 const CHUTNEY_STEP = 'Chutney: grind the roasted peanuts with a handful of mint and coriander, 1 green chilli, a small piece of garlic, salt, lemon juice and a little water. Keep it in a small closed box in the fridge and eat it within 2 days.';
-const MORNING_PACK_CHUTNEY = 'Morning (about 3 minutes): pack the box and the chutney straight from the fridge with the frozen bottle.';
+const MORNING_PACK_CHUTNEY = 'Then (about 3 minutes): pack the box and the chutney with the frozen bottle and an ice pack.';
 
 // Pre-workout ────────────────────────────────────────────────────────────────
 
@@ -233,41 +233,43 @@ const M1_VEG = meal({
     { swap: 'Pumpkin seeds', with: 'Leave them out of the jar if they don’t suit you; the zinc then comes mostly from dals and atta' },
   ],
   why: 'The post-workout meal: ~40 g protein, moderate in fat and fibre so it sits well on the commute. The eggs add protein, biotin, B12, selenium and vitamin A; the seed jar adds zinc and iron (pumpkin seeds) and vitamin E (sunflower seeds). Eggs are always eaten fully cooked: raw egg white blocks biotin.',
-  keeps: `${SEED_JAR_KEEPS} Boil tomorrow’s 3 eggs while dinner cooks (10 minutes), cool them in cold water and refrigerate. Food Standards Scotland advises eating hard-boiled eggs within 2 days.`,
+  keeps: `${SEED_JAR_KEEPS} Boil tomorrow’s 5 eggs (3 for Meal 1, 2 for Meal 3 on weekdays) while dinner cooks (10 minutes), cool them in cold water and refrigerate. Food Standards Scotland advises eating hard-boiled eggs within 2 days.`,
   tutorials: ['boiledEggs'],
   requiresReheat: false,
 });
 
 // Meal 3 ─────────────────────────────────────────────────────────────────────
 
+// Dec 2026 (owner): Meal 3 may be cooked (no time limit; family cooks), still one meal
+// Mon–Fri and eaten cold (no office microwave). Dec 2026 (owner): just 2 boiled eggs,
+// 200 g curd and sunflower seeds; no cooking that morning (the eggs are boiled the
+// night before with the breakfast eggs).
 const M3_WEEKDAY = meal({
-  id: 'm3-curd-fruit',
-  title: 'Curd with {fruit3}, dates and peanuts',
+  id: 'm3-eggs-curd',
+  title: '2 boiled eggs with curd and sunflower seeds',
   items: [
-    { food: 'curd', g: 225 },
-    { slot: 'fruit3', g: 110, range: [80, 200], note: 'packed whole' },
-    { food: 'dates', g: 40, step: 10 },
-    { food: 'peanuts', g: 10, note: 'dry-roasted' },
-    { food: 'sunflowerSeeds', g: 5, range: [0, 20] },
+    { food: 'egg', g: 100, range: [100, 100], step: 50, note: '2 eggs, hard-boiled last night with the breakfast eggs' },
+    { food: 'curd', g: 200, range: [200, 200] },
+    { food: 'sunflowerSeeds', g: 20, range: [20, 20] },
   ],
   steps: [
-    'Morning: spoon the curd into a leak-proof box. Pack the {fruit3} whole, and the dates and peanuts in a small dry box.',
-    'At the office: curd into the fridge on arrival.',
-    'Late afternoon: chop the dates into the curd and sprinkle the peanuts and sunflower seeds on top; eat the {fruit3} alongside.',
+    'Boil 5 eggs the night before (3 for Meal 1, 2 for this), cool them in cold water and refrigerate.',
+    'Morning: put the 2 eggs (peeled or in the shell) in a small box, the curd in its own leak-proof box and the seeds in a small dry box. Pack them with the lunch between the frozen bottle and the ice pack; into the office fridge on arrival.',
+    'Late afternoon: eat the eggs with salt, pepper or chaat masala, and the curd with the seeds on top.',
   ],
-  activeMin: 3,
-  totalMin: 3,
+  activeMin: 2,
+  totalMin: 2,
   pots: 0,
-  flavour: 'Sweet: a pinch of elaichi in the curd. Savoury version: skip the dates, add roasted jeera powder and black salt. Alternate through the week.',
+  flavour: 'Chaat masala or black pepper on the eggs; a pinch of roasted jeera and salt in the curd. Optional: chopped onion and a squeeze of lemon (not counted).',
   substitutions: [
-    { swap: 'Dates', with: 'Raisins, same weight' },
-    { swap: 'Peanuts', with: 'Roasted chana, twice the weight (about 3× the fibre)' },
+    { swap: 'Sunflower seeds', with: 'Pumpkin seeds or the seed jar, same weight' },
+    { swap: 'Curd', with: 'Plain lassi or chaas from the same amount of curd' },
   ],
-  why: 'Bridges the gap between lunch and dinner: mostly carbohydrate with some protein. Nothing to cook or heat.',
-  keeps: 'The curd is the perishable part. Keep it in the office fridge; without one, eat it within ~4 h of leaving home.',
+  why: 'Bridges lunch and dinner with about 22 g protein and no cooking: eggs for protein, B12 and choline, curd for the gut, sunflower seeds for vitamin E.',
+  keeps: COLD_PACK,
   requiresReheat: false,
   madeWhen: 'morning',
-  morningMin: 3,
+  morningMin: 2,
 });
 
 // Meal 2: office lunches ─────────────────────────────────────────────────────
@@ -289,7 +291,7 @@ const L_SATTU = meal({
     'Knead the atta (with the til, if listed) into a soft dough and divide it into balls.',
     'Stuff each ball with the filling, seal and roll out gently.',
     'Cook on a hot tawa with a little oil until there are brown spots on both sides.',
-    `${OVERNIGHT} Steam makes warm parathas soggy, so let them cool fully before wrapping them in foil. Cut the salad and keep it in a closed box.`,
+    `${SAME_MORNING} Steam makes warm parathas soggy, so let them cool fully before wrapping them in foil. Cut the salad and keep it in a closed box.`,
     MORNING_PACK,
   ],
   activeMin: 20,
@@ -304,7 +306,7 @@ const L_SATTU = meal({
   keeps: COLD_PACK,
   tutorials: ['sattuParatha'],
   requiresReheat: false,
-  madeWhen: 'night-before',
+  madeWhen: 'morning',
   morningMin: 3,
 });
 
@@ -328,7 +330,7 @@ const L_PANEER_ROLL = meal({
     'Pat the tofu dry. Crumble in the paneer and tofu and cook 3 minutes until dry.',
     'Cool, then roll the bhurji inside the rotis and wrap in foil.',
     CHUTNEY_STEP,
-    OVERNIGHT,
+    SAME_MORNING,
     MORNING_PACK_CHUTNEY.replace('the frozen bottle', 'a box of curd and the frozen bottle'),
   ],
   activeMin: 20,
@@ -343,7 +345,7 @@ const L_PANEER_ROLL = meal({
   keeps: COLD_PACK,
   tutorials: ['paneerBhurji', 'roti'],
   requiresReheat: false,
-  madeWhen: 'night-before',
+  madeWhen: 'morning',
   morningMin: 3,
 });
 
@@ -362,7 +364,7 @@ const L_CHILLA = meal({
     'Whisk the besan with water, salt, ajwain and haldi into a pouring batter; stir in the chopped onion, tomato, chilli and coriander.',
     'Pour a ladle onto a hot greased tawa, spread thin and cook ~2 minutes a side.',
     'Sprinkle grated paneer on one half and fold.',
-    OVERNIGHT,
+    SAME_MORNING,
     MORNING_PACK,
   ],
   activeMin: 20,
@@ -376,7 +378,7 @@ const L_CHILLA = meal({
   keeps: COLD_PACK,
   tutorials: ['cheela'],
   requiresReheat: false,
-  madeWhen: 'night-before',
+  madeWhen: 'morning',
   morningMin: 3,
 });
 
@@ -391,10 +393,10 @@ const L_SOYA_ROLL = meal({
     OFFICE_CURD,
   ],
   steps: [
-    'Night before, while dinner cooks: soak the soya chunks in hot water 10 minutes, squeeze out all the water and mince them in a mixer.',
+    'Soak the soya chunks in hot water 10 minutes, squeeze out all the water and mince them in a mixer.',
     'Sauté the onion, ginger-garlic, tomato and the chopped vegetables in the oil; add the soya, salt, chilli and garam masala; cook dry ~5 minutes.',
     'Make the rotis, roll the cooled keema inside and wrap in foil.',
-    OVERNIGHT,
+    SAME_MORNING,
     MORNING_PACK,
   ],
   activeMin: 20,
@@ -409,7 +411,7 @@ const L_SOYA_ROLL = meal({
   keeps: COLD_PACK,
   tutorials: ['soyaKeema', 'roti'],
   requiresReheat: false,
-  madeWhen: 'night-before',
+  madeWhen: 'morning',
   morningMin: 3,
 });
 
@@ -427,7 +429,7 @@ const L_ALOO_PANEER = meal({
     'Mash the cooled boiled potato with the grated paneer, salt, green chilli, coriander and amchur.',
     'Stuff into balls of atta dough and roll out gently.',
     'Cook on the tawa with a little oil until brown spots appear on both sides.',
-    OVERNIGHT,
+    SAME_MORNING,
     MORNING_PACK,
   ],
   activeMin: 20,
@@ -441,7 +443,7 @@ const L_ALOO_PANEER = meal({
   dayBefore: 'Boil the potatoes with dinner (pressure cooker, 2–3 whistles) and let them cool before mashing.',
   tutorials: ['roti'],
   requiresReheat: false,
-  madeWhen: 'night-before',
+  madeWhen: 'morning',
   morningMin: 3,
 });
 
@@ -752,7 +754,7 @@ export const MEAL_PLAN: MealPlanDefinition = {
   prepStrategy: [
     'Sunday: dry-roast the week’s peanuts; buy paneer in sealed packs (freeze the extra in portions).',
     'Sunday: fill the seed jar for Meal 1 (equal weights of sunflower, pumpkin and sesame seeds) and keep it in the fridge.',
-    'Sunday to Thursday evening: cook the next day’s office lunch with or after dinner (about 15–20 minutes), cool it and refrigerate it within 2 hours. Weekday mornings are then just Meal 1 and ~3 minutes of packing.',
+    'Weekday mornings: the office lunch is cooked fresh at home and cooled ~15 minutes before boxing; your own work is Meal 1 and ~3 minutes of packing (within 30 minutes).',
     'Every night: set curd from 1 L milk for the next day.',
     'Friday night: soak the kala chana for Saturday; Saturday night: soak the rajma for Sunday. Thursday night: boil the potatoes with dinner for Friday’s parathas.',
   ],

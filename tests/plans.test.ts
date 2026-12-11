@@ -20,8 +20,8 @@ import { auditPlan } from '../lib/nutrient-audit';
 
 const deepEq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const pct = (a: number, b: number) => Math.abs(a - b) / b;
-/** Weekday mornings: Meal 1 plus packing must fit before leaving (owner, Round 2: Monday needed ~28 min). */
-const MORNING_MAX_MIN = 15;
+/** Weekday mornings: your own hands-on time (Meal 1 plus packing) before leaving. Dec 2026 (owner): 30 min; family cooking is not counted. */
+const MORNING_MAX_MIN = 30;
 
 // A resolved meal title must not name a food that isn't in it.
 const TITLE_FOODS: [RegExp, FoodId[]][] = [
@@ -97,7 +97,7 @@ describe('priorities: gut > hair > overall health > bulking (PRIORITY_FLOORS)', 
 });
 
 describe('the plan', () => {
-  it('is vegetarian + eggs (DIET, the one fixed rule): no meat or fish; eggs only in Meal 1, 3 a day', () => {
+  it('is vegetarian + eggs (DIET, the one fixed rule): no meat or fish; eggs only in Meal 1 (3 a day) and weekday Meal 3 (2)', () => {
     const foods = new Set<string>(buildWeek().flatMap((d) => d.meals.flatMap((m) => m.meal.items.map((i) => i.food))));
     for (const id of FOOD_IDS) assert.ok((DIET.allowedCategories as readonly string[]).includes(FOODS[id].category), `${id}: ${FOODS[id].category} is outside ${DIET.pattern}`);
     for (const banned of ['chicken', 'fish']) {
@@ -107,7 +107,8 @@ describe('the plan', () => {
     for (const d of buildWeek())
       for (const m of d.meals) {
         const eggG = m.meal.items.filter((i) => i.food === 'egg').reduce((s, i) => s + i.g, 0);
-        assert.equal(eggG, m.slot === 1 ? 150 : 0, `${d.day} slot ${m.slot}: ${eggG} g egg`);
+        const expected = m.slot === 1 ? 150 : m.slot === 3 && m.meal.id === 'm3-eggs-curd' ? 100 : 0;
+        assert.equal(eggG, expected, `${d.day} slot ${m.slot}: ${eggG} g egg`);
       }
   });
 
@@ -353,16 +354,13 @@ describe('meal content', () => {
     assert.ok(QUANTITIES['l-paneer-bhurji-roll'].tofu > 0);
   });
 
-  it('Meal 1 takes ≤ 10 minutes; weekday Meal 3 needs no cooking', () => {
-    const p = MEAL_PLAN;
-    assert.ok(p.meal1.totalMin <= 10, `${p.meal1.id}: ${p.meal1.totalMin} min`);
-    assert.equal(p.weekdayMeal3.pots, 0, `${p.weekdayMeal3.id} uses a pot`);
-    assert.equal(p.weekdayMeal3.requiresReheat, false);
+  it('weekday Meal 3 is eaten cold (no office microwave); it may be cooked', () => {
+    assert.equal(MEAL_PLAN.weekdayMeal3.requiresReheat, false);
+    assert.ok(MEAL_PLAN.weekdayMeal3.madeWhen, 'Meal 3 says when it is made');
   });
 
-  it('every meal uses at most 2 pots and has quantities, steps, times, flavour and substitutions', () => {
+  it('every meal has quantities, steps, times, flavour and substitutions', () => {
     for (const m of meals) {
-      assert.ok(m.pots <= 2, `${m.id}: ${m.pots} pots`);
       assert.ok(m.items.length > 0 && m.steps.length > 0, `${m.id}: no items or steps`);
       assert.ok(m.activeMin > 0 && m.totalMin >= m.activeMin, `${m.id}: times`);
       assert.ok(m.flavour.length > 10, `${m.id}: no flavour note`);
@@ -385,10 +383,11 @@ describe('meal content', () => {
     for (const d of dinners) assert.ok(d.meal.steps.length >= 3, `${d.meal.id}: too few steps for a card`);
   });
 
-  it('weekday office lunches are made the night before and refrigerated, with ≤ 3 min of packing in the morning', () => {
+  it('weekday office lunches are cooked fresh the same morning and cooled before boxing, with ≤ 3 min of packing for you', () => {
     for (const d of WEEKDAYS) {
       const m = MEAL_PLAN.lunches[d];
-      assert.equal(m.madeWhen, 'night-before', d);
+      assert.equal(m.madeWhen, 'morning', d);
+      assert.ok(m.steps.some((x) => /cool/i.test(x) && /before boxing/i.test(x)), `${d}: no cooling step`);
       assert.ok((m.morningMin ?? 99) <= 3, `${d}: ${m.morningMin} min`);
     }
   });
@@ -446,8 +445,8 @@ describe('food data provenance', () => {
     }
   });
 
-  it('daily guidelines match the brief (kcal 2550–2600, protein 110–125 g, fibre ≤ 50 g)', () => {
-    assert.deepEqual([KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX], [[2550, 2600], [110, 125], 50]);
+  it('daily guidelines match the brief (kcal 2550–2750, protein 110–140 g, fibre ≤ 50 g)', () => {
+    assert.deepEqual([KCAL_RANGE, PROTEIN_RANGE, FIBRE_MAX], [[2550, 2750], [110, 140], 50]);
   });
 
   it('itemsNutrients is additive', () => {

@@ -236,6 +236,7 @@ function TonightCard({ today }: { today: string }) {
   if (!tomorrowDay.isWeekend) {
     tasks.push('Freeze a water bottle and an ice pack for tomorrow’s lunch bag.');
     if (lunch.meal.madeWhen === 'night-before') tasks.push(`Make tomorrow’s lunch filling tonight and refrigerate it: ${lunch.meal.title.toLowerCase()}.`);
+    if (lunch.meal.madeWhen === 'morning') tasks.push(`Tomorrow morning the lunch is cooked fresh (${lunch.meal.title.toLowerCase()}); cool it ~15 minutes before boxing.`);
     if (lunch.meal.dayBefore) tasks.push(lunch.meal.dayBefore);
     tasks.push(`Morning: pack Meal 3 (${meal3.meal.title.toLowerCase()}) with the lunch.`);
   }

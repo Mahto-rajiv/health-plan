@@ -1,7 +1,4 @@
 {
   "belowEar": [],
-  "rdaBelowTarget": [
-    "vitA",
-    "vitE"
-  ]
+  "rdaBelowTarget": ["vitA"]
 }

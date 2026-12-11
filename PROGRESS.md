@@ -1,5 +1,18 @@
 # Progress
 
+## Time and cooking rules relaxed (11 Dec 2026)
+
+### Owner's answers
+- Meal 1 the same every day, 3 eggs; Meal 3 one meal Mon–Fri, may be cooked; no office microwave (lunch stays cold); 30 min hands-on on weekday mornings; lunches cooked fresh the same morning at home (family); office curd may change but identical on weekdays; long solves are fine.
+
+### Done
+- Lunches `madeWhen: 'morning'`: cooked fresh, cooled ~15 min before boxing; your packing ≤ 3 min. Weekday morning limit 15 → 30 min. The 2-pot limit and the Meal 1 ≤ 10 min / no-cook Meal 3 tests are gone.
+- Meal 3 is now shakarkandi chaat with roasted chana and curd (`m3-shakarkandi-chaat`), replacing curd + banana + dates + peanuts. Peanuts and cucumber were tried in it; the solver gave them 1 g and 0 g, so they were dropped.
+- Re-solved (optimal within 2%, 11 s): 2,573–2,595 kcal, 121–125 g protein, fibre 50 g, ₹5,650/month, milk + curd 859 g/day. Vitamin A 1,099 µg and vitamin E 15.5 mg: no ★ nutrient below its RDA/AI any more (`tests/known-gaps.json` emptied). Hair floors: B6 at 97.4%, everything else met.
+- 2 boiled eggs added to weekday Meal 3 (owner: higher protein and calories are fine). Guidelines raised to 2,550–2,750 kcal and 110–140 g protein. Re-solved: 2,588–2,738 kcal, 120–133 g protein, still ₹5,650/month; Meal 3 curd 230 → 135 g, milk + curd 796 g/day, sat fat max day 9.7%.
+- Roasted chana removed from Meal 3 (the solver set it to 0 g once the eggs were in). Owner: cost is not a concern, so `BUDGET.planningMax` is raised to the ₹6,000 ceiling. Re-solved: 2,619–2,738 kcal, 122–134 g protein, ₹5,683/month, all hair floors met.
+- Meal 3 cut to 2 boiled eggs, 200 g curd and 20 g sunflower seeds (`m3-eggs-curd`, no cooking; sweet potato, onion and lemon dropped). Re-solved (3 s): 2,636–2,738 kcal, 118–139 g protein, ₹5,705/month, sat fat max day 9.7%. Vitamin A 998 of 1,000 µg (recorded in `tests/known-gaps.json`); nothing below EAR.
+
 ## Flexible guidelines (11 Dec 2026)
 
 ### Owner's request

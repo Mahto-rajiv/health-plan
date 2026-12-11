@@ -14,10 +14,11 @@ export const PROGRAM_START = '2026-11-09';
  * estimates (±15% each), but item errors partly cancel; a shift across the
  * board is the realistic risk. Supplements are costed separately.
  * Dec 2026 (owner): raised to ₹5,650 to add 3 boiled eggs a day (see PRIORITY_FLOORS); the headroom for a price rise is now ~6%, not 10%.
+ * Dec 2026 (owner): cost is not a concern; planningMax raised to the ₹6,000 ceiling (no price-rise headroom).
  */
 export const BUDGET = {
   max: 6000,
-  planningMax: 5650,
+  planningMax: 6000,
 } as const;
 
 /**
@@ -148,10 +149,10 @@ export const BUDGET_LABEL: Record<BudgetStatus, string> = {
   over: 'over budget',
 };
 
-/** Daily calorie guideline (not a hard limit; see GUIDELINES). Dec 2026 (owner): top cut from 2,700 to 2,600. */
-export const KCAL_RANGE: [number, number] = [2550, 2600];
-/** Daily protein guideline (g). Below GUIDELINES.proteinMinG is the real shortfall. */
-export const PROTEIN_RANGE: [number, number] = [110, 125];
+/** Daily calorie guideline (not a hard limit; see GUIDELINES). Dec 2026 (owner): top cut from 2,700 to 2,600, then raised to 2,750 for 2 more eggs in weekday Meal 3. */
+export const KCAL_RANGE: [number, number] = [2550, 2750];
+/** Daily protein guideline (g). Below GUIDELINES.proteinMinG is the real shortfall. Dec 2026 (owner): top raised from 125 to 140 for 2 more eggs in weekday Meal 3. */
+export const PROTEIN_RANGE: [number, number] = [110, 140];
 /** Fibre guideline ceiling per day (g), for gut comfort; a guideline, not a hard cap. */
 export const FIBRE_MAX = 50;
 
